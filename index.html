@@ -105,7 +105,7 @@
     </div>
   </header>
 
-  <!-- Welcome / Login Screen (Ản mặc định để tránh chớp khi F5) -->
+  <!-- Welcome / Login Screen -->
   <section id="authGate" class="hidden max-w-xl mx-auto px-4 py-14 text-center flex-1 flex flex-col justify-center">
     <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs p-8 sm:p-10 rounded-3xl border border-amber-200/80 dark:border-slate-800 shadow-xl animate-pop">
       <div class="w-20 h-20 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white rounded-3xl flex items-center justify-center text-4xl mx-auto mb-6 shadow-lg shadow-amber-500/25 rotate-3">
@@ -177,7 +177,7 @@
             </h3>
             <p data-i18n="heatmapSub" class="text-[11px] text-slate-500 dark:text-slate-400">Bấm vào tên quận để lọc nhanh danh sách</p>
           </div>
-          <button onclick="document.getElementById('filterDistrict').value='ALL'; renderPlaces();" data-i18n="viewAll" class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">
+          <button onclick="document.getElementById('filterDistrict').value='ALL'; triggerSelectChange('filterDistrict'); renderPlaces();" data-i18n="viewAll" class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">
             Xem tất cả
           </button>
         </div>
@@ -213,34 +213,40 @@
           class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-slate-50/60 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 transition" />
       </div>
       
-      <select id="filterDistrict" onchange="renderPlaces()" class="lg:col-span-3 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
-        <option value="ALL" id="optAllDistrict">📍 Tất cả quận/huyện</option>
-        <option value="Hoàn Kiếm">Hoàn Kiếm</option>
-        <option value="Ba Đình">Ba Đình</option>
-        <option value="Tây Hồ">Tây Hồ</option>
-        <option value="Đống Đa">Đống Đa</option>
-        <option value="Hai Bà Trưng">Hai Bà Trưng</option>
-        <option value="Cầu Giấy">Cầu Giấy</option>
-        <option value="Thanh Xuân">Thanh Xuân</option>
-        <option value="Long Biên">Long Biên</option>
-        <option value="Nam Từ Liêm">Nam Từ Liêm</option>
-        <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
-        <option value="Hà Đông">Hà Đông</option>
-        <option value="Hoàng Mai">Hoàng Mai</option>
-        <option value="Khác" id="optOtherDistrict">Quận/Huyện khác</option>
-      </select>
+      <div class="lg:col-span-3">
+        <select id="filterDistrict" onchange="renderPlaces()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+          <option value="ALL" id="optAllDistrict">📍 Tất cả quận/huyện</option>
+          <option value="Hoàn Kiếm">Hoàn Kiếm</option>
+          <option value="Ba Đình">Ba Đình</option>
+          <option value="Tây Hồ">Tây Hồ</option>
+          <option value="Đống Đa">Đống Đa</option>
+          <option value="Hai Bà Trưng">Hai Bà Trưng</option>
+          <option value="Cầu Giấy">Cầu Giấy</option>
+          <option value="Thanh Xuân">Thanh Xuân</option>
+          <option value="Long Biên">Long Biên</option>
+          <option value="Nam Từ Liêm">Nam Từ Liêm</option>
+          <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
+          <option value="Hà Đông">Hà Đông</option>
+          <option value="Hoàng Mai">Hoàng Mai</option>
+          <option value="Khác" id="optOtherDistrict">Quận/Huyện khác</option>
+        </select>
+      </div>
 
-      <select id="filterStatus" onchange="renderPlaces()" class="lg:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
-        <option value="ALL" id="optAllStatus">🏷️ Trạng thái</option>
-        <option value="want" id="optWantStatus">📌 Muốn đến</option>
-        <option value="visited" id="optVisitedStatus">✅ Đã ghé</option>
-      </select>
+      <div class="lg:col-span-2">
+        <select id="filterStatus" onchange="renderPlaces()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+          <option value="ALL" id="optAllStatus">🏷️ Trạng thái</option>
+          <option value="want" id="optWantStatus">📌 Muốn đến</option>
+          <option value="visited" id="optVisitedStatus">✅ Đã ghé</option>
+        </select>
+      </div>
 
-      <select id="sortOrder" onchange="renderPlaces()" class="lg:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
-        <option value="newest" id="optSortNewest">🕒 Mới nhất</option>
-        <option value="rating" id="optSortRating">⭐ Đánh giá cao</option>
-        <option value="name" id="optSortName">🔤 Tên A - Z</option>
-      </select>
+      <div class="lg:col-span-2">
+        <select id="sortOrder" onchange="renderPlaces()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+          <option value="newest" id="optSortNewest">🕒 Mới nhất</option>
+          <option value="rating" id="optSortRating">⭐ Đánh giá cao</option>
+          <option value="name" id="optSortName">🔤 Tên A - Z</option>
+        </select>
+      </div>
     </div>
 
     <!-- Random Pick Spotlight Banner -->
@@ -284,176 +290,190 @@
 
   <!-- Add / Edit Modal -->
   <div id="placeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto animate-pop">
-      <div class="flex justify-between items-center mb-4">
-        <div class="flex items-center gap-2">
-          <span class="text-xl">📍</span>
-          <h2 id="modalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">Thêm địa điểm mới</h2>
-        </div>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold cursor-pointer">&times;</button>
-      </div>
+    <div class="relative max-w-lg w-full">
+      <!-- Nút X đóng Modal hiển thị ngoài viền góc trên-phải của Box -->
+      <button type="button" onclick="closeModal()" title="Đóng"
+        class="absolute -top-3 -right-3 sm:-top-4 sm:-right-4 w-9 h-9 rounded-full bg-white dark:bg-slate-800 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 shadow-xl flex items-center justify-center font-bold text-lg cursor-pointer z-20 transition hover:scale-110 active:scale-95">
+        &times;
+      </button>
 
-      <!-- Smart URL Extractor Box -->
-      <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 dark:from-amber-950/40 dark:to-slate-800 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-3.5 mb-4">
-        <label data-i18n="extractLabel" class="block text-xs font-bold text-amber-950 dark:text-amber-300 mb-1.5 flex items-center gap-1.5">
-          ✨ Dán link để tự động điền thông tin & ảnh bìa (Google Maps, Review...)
-        </label>
-        <div class="flex gap-2">
-          <input id="sourceUrlInput" type="url" placeholder="https://maps.app.goo.gl/..."
-            class="flex-1 px-3 py-2 rounded-xl border border-amber-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-          <button type="button" id="extractBtn" onclick="extractFromUrl()" data-i18n="extractBtn"
-            class="bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 text-white dark:text-slate-950 text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer shrink-0 active:scale-95">
-            Trích xuất
-          </button>
-        </div>
-        <p id="extractHint" class="text-[11px] text-amber-800 dark:text-amber-400/80 mt-1.5"></p>
-      </div>
-
-      <form id="placeForm" onsubmit="handleSavePlace(event)" class="space-y-4">
-        <input type="hidden" id="placeId" />
-        <input type="hidden" id="placeSourceUrl" />
-        
-        <div>
-          <label data-i18n="fieldName" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên địa điểm *</label>
-          <input id="placeName" type="text" required placeholder="VD: Cà phê Giảng, Cháo Sườn Bà Lợi Còng..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label data-i18n="fieldDistrict" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Quận / Huyện</label>
-            <select id="placeDistrict" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
-              <option value="Hoàn Kiếm">Hoàn Kiếm</option>
-              <option value="Ba Đình">Ba Đình</option>
-              <option value="Tây Hồ">Tây Hồ</option>
-              <option value="Đống Đa">Đống Đa</option>
-              <option value="Hai Bà Trưng">Hai Bà Trưng</option>
-              <option value="Cầu Giấy">Cầu Giấy</option>
-              <option value="Thanh Xuân">Thanh Xuân</option>
-              <option value="Long Biên">Long Biên</option>
-              <option value="Nam Từ Liêm">Nam Từ Liêm</option>
-              <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
-              <option value="Hà Đông">Hà Đông</option>
-              <option value="Hoàng Mai">Hoàng Mai</option>
-              <option value="Khác" id="optModalOtherDistrict">Quận/Huyện khác</option>
-            </select>
-          </div>
-          <div>
-            <label data-i18n="fieldCategory" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Danh mục</label>
-            <select id="placeCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
-              <option value="Cà phê & Trà" id="catOptCafe">☕ Cà phê & Trà</option>
-              <option value="Ẩm thực" id="catOptFood">🍜 Ẩm thực</option>
-              <option value="Di tích & Bảo tàng" id="catOptHeritage">🏛️ Di tích & Bảo tàng</option>
-              <option value="Dạo chơi & Check-in" id="catOptCheckin">📸 Dạo chơi & Check-in</option>
-              <option value="Nightlife & Bar" id="catOptNightlife">🍸 Nightlife & Bar</option>
-            </select>
+      <div class="bg-white dark:bg-slate-900 rounded-3xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto animate-pop">
+        <div class="flex justify-between items-center mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">📍</span>
+            <h2 id="modalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">Thêm địa điểm mới</h2>
           </div>
         </div>
 
-        <div>
-          <label data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Địa chỉ cụ thể</label>
-          <input id="placeAddress" type="text" placeholder="VD: 39 Hàng Điếu, Hoàn Kiếm"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-        </div>
-
-        <!-- Multi-Photo Manager Section -->
-        <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-              <span>📸</span> <span id="photoGalleryTitle">Bộ sưu tập ảnh</span> (<span id="photoCountLabel">0</span>)
-            </label>
-            <label class="text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl cursor-pointer transition active:scale-95">
-              <span data-i18n="uploadPhotosBtn">+ Chọn nhiều ảnh từ máy</span>
-              <input id="photoFileInput" type="file" accept="image/*" multiple onchange="handlePhotoFiles(event)" class="hidden" />
-            </label>
-          </div>
-
-          <!-- Add Image by URL -->
+        <!-- Smart URL Extractor Box -->
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 dark:from-amber-950/40 dark:to-slate-800 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-3.5 mb-4">
+          <label data-i18n="extractLabel" class="block text-xs font-bold text-amber-950 dark:text-amber-300 mb-1.5 flex items-center gap-1.5">
+            ✨ Dán link để tự động điền thông tin & ảnh bìa (Google Maps, Review...)
+          </label>
           <div class="flex gap-2">
-            <input id="photoUrlInput" type="url" placeholder="https://..."
-              class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            <button type="button" onclick="addPhotoByUrl()" data-i18n="addPhotoUrlBtn" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold text-slate-800 dark:text-white cursor-pointer shrink-0">
-              Thêm link
+            <input id="sourceUrlInput" type="url" placeholder="https://maps.app.goo.gl/..."
+              class="flex-1 px-3 py-2 rounded-xl border border-amber-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            <button type="button" id="extractBtn" onclick="extractFromUrl()" data-i18n="extractBtn"
+              class="bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 text-white dark:text-slate-950 text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer shrink-0 active:scale-95">
+              Trích xuất
             </button>
           </div>
-
-          <!-- Preview Grid -->
-          <div id="modalPhotoPreview" class="grid grid-cols-4 gap-2 pt-1"></div>
-          <p data-i18n="photoHint" class="text-[10px] text-slate-400">Ảnh tải từ máy tự động nén nhẹ tối ưu tốc độ (tối đa 6 ảnh tải lên/quán, link ảnh không giới hạn).</p>
+          <p id="extractHint" class="text-[11px] text-amber-800 dark:text-amber-400/80 mt-1.5"></p>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
+        <form id="placeForm" onsubmit="handleSavePlace(event)" class="space-y-4">
+          <input type="hidden" id="placeId" />
+          <input type="hidden" id="placeSourceUrl" />
+          
           <div>
-            <label data-i18n="fieldStatus" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Trạng thái</label>
-            <select id="placeStatus" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
-              <option value="want" id="optModalWant">📌 Muốn đến</option>
-              <option value="visited" id="optModalVisited">✅ Đã ghé</option>
-            </select>
+            <label data-i18n="fieldName" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên địa điểm *</label>
+            <input id="placeName" type="text" required placeholder="VD: Cà phê Giảng, Cháo Sườn Bà Lợi Còng..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
           </div>
-          <div>
-            <label data-i18n="fieldPrice" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mức giá</label>
-            <select id="placePrice" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
-              <option value="$" id="optPrice1">$ (Bình dân)</option>
-              <option value="$$" id="optPrice2" selected>$$ (Vừa phải)</option>
-              <option value="$$$" id="optPrice3">$$$ (Sang trọng)</option>
-            </select>
-          </div>
-          <div>
-            <label data-i18n="fieldBestTime" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Giờ đẹp nhất</label>
-            <select id="placeBestTime" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
-              <option value="Cả ngày" id="optTimeAll">🌤️ Cả ngày</option>
-              <option value="Buổi sáng" id="optTimeMorning">🌅 Buổi sáng</option>
-              <option value="Buổi trưa" id="optTimeNoon">☀️ Buổi trưa</option>
-              <option value="Hoàng hôn" id="optTimeSunset">🌇 Hoàng hôn</option>
-              <option value="Buổi tối" id="optTimeNight">🌙 Buổi tối</option>
-            </select>
-          </div>
-        </div>
 
-        <div class="grid grid-cols-2 gap-3 items-center">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label data-i18n="fieldDistrict" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Quận / Huyện</label>
+              <select id="placeDistrict" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="Hoàn Kiếm">Hoàn Kiếm</option>
+                <option value="Ba Đình">Ba Đình</option>
+                <option value="Tây Hồ">Tây Hồ</option>
+                <option value="Đống Đa">Đống Đa</option>
+                <option value="Hai Bà Trưng">Hai Bà Trưng</option>
+                <option value="Cầu Giấy">Cầu Giấy</option>
+                <option value="Thanh Xuân">Thanh Xuân</option>
+                <option value="Long Biên">Long Biên</option>
+                <option value="Nam Từ Liêm">Nam Từ Liêm</option>
+                <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
+                <option value="Hà Đông">Hà Đông</option>
+                <option value="Hoàng Mai">Hoàng Mai</option>
+                <option value="Khác" id="optModalOtherDistrict">Quận/Huyện khác</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="fieldCategory" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Danh mục</label>
+              <select id="placeCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="Cà phê & Trà" id="catOptCafe">☕ Cà phê & Trà</option>
+                <option value="Ẩm thực" id="catOptFood">🍜 Ẩm thực</option>
+                <option value="Di tích & Bảo tàng" id="catOptHeritage">🏛️ Di tích & Bảo tàng</option>
+                <option value="Dạo chơi & Check-in" id="catOptCheckin">📸 Dạo chơi & Check-in</option>
+                <option value="Nightlife & Bar" id="catOptNightlife">🍸 Nightlife & Bar</option>
+              </select>
+            </div>
+          </div>
+
           <div>
-            <label data-i18n="fieldRating" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Đánh giá (1 - 5 sao)</label>
-            <select id="placeRating" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
-              <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
-              <option value="4">⭐⭐⭐⭐ (4/5)</option>
-              <option value="3">⭐⭐⭐ (3/5)</option>
-              <option value="2">⭐⭐ (2/5)</option>
-              <option value="1">⭐ (1/5)</option>
-            </select>
+            <label data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Địa chỉ cụ thể</label>
+            <input id="placeAddress" type="text" placeholder="VD: 39 Hàng Điếu, Hoàn Kiếm"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
           </div>
-          <div class="pt-5">
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input id="placeFavorite" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
-              <span data-i18n="fieldFavorite" class="text-xs font-bold text-slate-700 dark:text-slate-300">❤️ Ghim vào Quán tủ</span>
-            </label>
+
+          <!-- Multi-Photo Manager Section -->
+          <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <span>📸</span> <span id="photoGalleryTitle">Bộ sưu tập ảnh</span> (<span id="photoCountLabel">0</span>)
+              </label>
+              <label class="text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl cursor-pointer transition active:scale-95">
+                <span data-i18n="uploadPhotosBtn">+ Chọn nhiều ảnh từ máy</span>
+                <input id="photoFileInput" type="file" accept="image/*" multiple onchange="handlePhotoFiles(event)" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Add Image by URL -->
+            <div class="flex gap-2">
+              <input id="photoUrlInput" type="url" placeholder="https://..."
+                class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+              <button type="button" onclick="addPhotoByUrl()" data-i18n="addPhotoUrlBtn" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-bold text-slate-800 dark:text-white cursor-pointer shrink-0">
+                Thêm link
+              </button>
+            </div>
+
+            <!-- Preview Grid -->
+            <div id="modalPhotoPreview" class="grid grid-cols-4 gap-2 pt-1"></div>
+            <p data-i18n="photoHint" class="text-[10px] text-slate-400">Ảnh tải từ máy tự động nén nhẹ tối ưu tốc độ (tối đa 6 ảnh tải lên/quán, link ảnh không giới hạn).</p>
           </div>
-        </div>
 
-        <div>
-          <label data-i18n="fieldNote" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ghi chú / Món nên thử</label>
-          <textarea id="placeNote" rows="3" placeholder="VD: Quán mở từ 7h sáng, nên gọi thêm quẩy giòn..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
-        </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label data-i18n="fieldStatus" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Trạng thái</label>
+              <select id="placeStatus" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="want" id="optModalWant">📌 Muốn đến</option>
+                <option value="visited" id="optModalVisited">✅ Đã ghé</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="fieldPrice" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mức giá</label>
+              <select id="placePrice" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="$" id="optPrice1">$ (Bình dân)</option>
+                <option value="$$" id="optPrice2" selected>$$ (Vừa phải)</option>
+                <option value="$$$" id="optPrice3">$$$ (Sang trọng)</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="fieldBestTime" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Giờ đẹp nhất</label>
+              <select id="placeBestTime" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="Cả ngày" id="optTimeAll">🌤️ Cả ngày</option>
+                <option value="Buổi sáng" id="optTimeMorning">🌅 Buổi sáng</option>
+                <option value="Buổi trưa" id="optTimeNoon">☀️ Buổi trưa</option>
+                <option value="Hoàng hôn" id="optTimeSunset">🌇 Hoàng hôn</option>
+                <option value="Buổi tối" id="optTimeNight">🌙 Buổi tối</option>
+              </select>
+            </div>
+          </div>
 
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" data-i18n="cancelBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Hủy</button>
-          <button type="submit" id="saveBtn" data-i18n="saveBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-sm font-bold shadow-md shadow-amber-600/20 cursor-pointer">Lưu địa điểm</button>
-        </div>
-      </form>
+          <div class="grid grid-cols-2 gap-3 items-center">
+            <div>
+              <label data-i18n="fieldRating" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Đánh giá (1 - 5 sao)</label>
+              <select id="placeRating" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+                <option value="4">⭐⭐⭐⭐ (4/5)</option>
+                <option value="3">⭐⭐⭐ (3/5)</option>
+                <option value="2">⭐⭐ (2/5)</option>
+                <option value="1">⭐ (1/5)</option>
+              </select>
+            </div>
+            <div class="pt-5">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="placeFavorite" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
+                <span data-i18n="fieldFavorite" class="text-xs font-bold text-slate-700 dark:text-slate-300">❤️ Ghim vào Quán tủ</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label data-i18n="fieldNote" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ghi chú / Món nên thử</label>
+            <textarea id="placeNote" rows="3" placeholder="VD: Quán mở từ 7h sáng, nên gọi thêm quẩy giòn..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" data-i18n="cancelBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Hủy</button>
+            <button type="submit" id="saveBtn" data-i18n="saveBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-sm font-bold shadow-md shadow-amber-600/20 cursor-pointer">Lưu địa điểm</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
   <!-- Delete Confirmation Modal -->
   <div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-pop text-center">
-      <div class="w-12 h-12 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4">
-        🗑️
-      </div>
-      <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mb-2" data-i18n="confirmDeleteTitle">Xác nhận xóa</h3>
-      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6" data-i18n="confirmDelete">Bạn có chắc muốn xóa địa điểm này khỏi danh sách?</p>
-      <div class="flex gap-3 justify-center">
-        <button type="button" onclick="closeDeleteModal()" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Hủy</button>
-        <button type="button" onclick="executeRemovePlace()" data-i18n="confirmDeleteBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-600/20 cursor-pointer">Xóa ngay</button>
+    <div class="relative max-w-sm w-full">
+      <button type="button" onclick="closeDeleteModal()" title="Đóng"
+        class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white dark:bg-slate-800 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 shadow-md flex items-center justify-center font-bold text-base cursor-pointer z-20 transition hover:scale-110 active:scale-95">
+        &times;
+      </button>
+
+      <div class="bg-white dark:bg-slate-900 rounded-3xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-pop text-center">
+        <div class="w-12 h-12 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4">
+          🗑️
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mb-2" data-i18n="confirmDeleteTitle">Xác nhận xóa</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6" data-i18n="confirmDelete">Bạn có chắc muốn xóa địa điểm này khỏi danh sách?</p>
+        <div class="flex gap-3 justify-center">
+          <button type="button" onclick="closeDeleteModal()" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Hủy</button>
+          <button type="button" onclick="executeRemovePlace()" data-i18n="confirmDeleteBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-600/20 cursor-pointer">Xóa ngay</button>
+        </div>
       </div>
     </div>
   </div>
@@ -748,7 +768,7 @@
         cardWant: "📌 Want to Go",
         cardPhotosCount: (n) => `🖼️ ${n} photos`,
         cardSource: "🔗 Link",
-        cardShare: "📤 Share",
+        cardShare: "Share",
         cardEdit: "Edit",
         cardDelete: "Delete",
         districtGroupHeader: (d, n) => `📍 ${d} District (${n})`,
@@ -886,6 +906,108 @@
       return typeof val === "function" ? val(...args) : val;
     }
 
+    /**
+     * Tự động khởi tạo Custom Select bo tròn cho tất cả thẻ <select>
+     */
+    function initCustomSelects() {
+      document.querySelectorAll("select").forEach(selectEl => {
+        if (selectEl.dataset.customized) return;
+        selectEl.dataset.customized = "true";
+        selectEl.classList.add("hidden");
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "relative w-full custom-select-wrapper";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = selectEl.className.replace("hidden", "") + " flex items-center justify-between gap-2 text-left cursor-pointer select-none";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "truncate";
+        const arrowSpan = document.createElement("span");
+        arrowSpan.className = "text-[10px] opacity-60 transition-transform duration-200 shrink-0 ml-1";
+        arrowSpan.textContent = "▼";
+
+        btn.appendChild(labelSpan);
+        btn.appendChild(arrowSpan);
+
+        const menu = document.createElement("div");
+        menu.className = "hidden absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-1.5 z-50 max-h-60 overflow-y-auto animate-pop space-y-0.5 no-scrollbar";
+
+        function syncFromNative() {
+          const selectedOpt = selectEl.options[selectEl.selectedIndex];
+          labelSpan.textContent = selectedOpt ? selectedOpt.textContent : "";
+          menu.innerHTML = "";
+          Array.from(selectEl.options).forEach((opt, idx) => {
+            const item = document.createElement("div");
+            const isSelected = idx === selectEl.selectedIndex;
+            item.className = `px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer transition flex items-center justify-between ${
+              isSelected 
+                ? "bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 font-bold" 
+                : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70"
+            }`;
+            item.innerHTML = `<span>${escapeHtml(opt.textContent)}</span>${isSelected ? '<span class="text-amber-600 dark:text-amber-400">✓</span>' : ''}`;
+            item.onclick = (e) => {
+              e.stopPropagation();
+              selectEl.selectedIndex = idx;
+              selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+              closeMenu();
+            };
+            menu.appendChild(item);
+          });
+        }
+
+        function openMenu() {
+          document.querySelectorAll(".custom-select-wrapper .menu-open").forEach(m => {
+            if (m !== menu) {
+              m.classList.add("hidden");
+              m.classList.remove("menu-open");
+            }
+          });
+          syncFromNative();
+          menu.classList.remove("hidden");
+          menu.classList.add("menu-open");
+          arrowSpan.style.transform = "rotate(180deg)";
+        }
+
+        function closeMenu() {
+          menu.classList.add("hidden");
+          menu.classList.remove("menu-open");
+          arrowSpan.style.transform = "rotate(0deg)";
+        }
+
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          if (menu.classList.contains("hidden")) {
+            openMenu();
+          } else {
+            closeMenu();
+          }
+        };
+
+        document.addEventListener("click", (e) => {
+          if (!wrapper.contains(e.target)) closeMenu();
+        });
+
+        selectEl.syncCustomSelect = syncFromNative;
+        wrapper.appendChild(btn);
+        wrapper.appendChild(menu);
+        selectEl.parentNode.insertBefore(wrapper, selectEl);
+        syncFromNative();
+      });
+    }
+
+    window.triggerSelectChange = function(selectId) {
+      const el = document.getElementById(selectId);
+      if (el && el.syncCustomSelect) el.syncCustomSelect();
+    };
+
+    function updateAllCustomSelects() {
+      document.querySelectorAll("select").forEach(sel => {
+        if (sel.syncCustomSelect) sel.syncCustomSelect();
+      });
+    }
+
     window.changeLanguage = function(lang) {
       currentLang = lang;
       localStorage.setItem("hanoi_lang", lang);
@@ -961,6 +1083,7 @@
         document.getElementById("syncStatusText").textContent = t("syncOk");
       }
 
+      updateAllCustomSelects();
       updateStats();
       renderDistrictChart();
       renderModalPhotoPreview();
@@ -1049,7 +1172,7 @@
       const remainingSlots = Math.max(0, 6 - uploadedCount);
 
       if (remainingSlots === 0) {
-        showToast("⚠️ Max 6 uploaded photos per place (URLs unlimited).");
+        showToast("⚠️ Tối đa 6 ảnh tải từ máy (link ảnh không giới hạn).");
         event.target.value = "";
         return;
       }
@@ -1263,7 +1386,7 @@
       container.innerHTML = sorted.map(([dist, count]) => {
         const pct = Math.round((count / maxVal) * 100);
         return `
-          <div onclick="document.getElementById('filterDistrict').value='${escapeHtml(dist)}'; renderPlaces();" class="group cursor-pointer">
+          <div onclick="document.getElementById('filterDistrict').value='${escapeHtml(dist)}'; triggerSelectChange('filterDistrict'); renderPlaces();" class="group cursor-pointer">
             <div class="flex justify-between text-xs font-semibold mb-1">
               <span class="text-slate-700 dark:text-slate-200 group-hover:text-amber-600 transition">📍 ${escapeHtml(dist)}</span>
               <span class="text-slate-500 dark:text-slate-400">${count} ${t("pointsUnit")}</span>
@@ -1459,6 +1582,7 @@
           renderModalPhotoPreview();
         }
 
+        updateAllCustomSelects();
         hint.textContent = "✅ OK!";
       } catch (err) {
         console.error(err);
@@ -1738,6 +1862,7 @@
       renderModalPhotoPreview();
       document.getElementById("extractHint").textContent = t("extractHintDefault");
       document.getElementById("modalTitle").textContent = t("modalAddTitle");
+      updateAllCustomSelects();
       document.getElementById("placeModal").classList.remove("hidden");
       document.getElementById("placeModal").classList.add("flex");
     };
@@ -1767,6 +1892,7 @@
       renderModalPhotoPreview();
       document.getElementById("extractHint").textContent = t("extractHintDefault");
       document.getElementById("modalTitle").textContent = t("modalEditTitle");
+      updateAllCustomSelects();
       document.getElementById("placeModal").classList.remove("hidden");
       document.getElementById("placeModal").classList.add("flex");
     };
@@ -1856,6 +1982,7 @@
       document.getElementById("filterStatus").value = "ALL";
       document.getElementById("sortOrder").value = "newest";
       setCategoryPill("ALL");
+      updateAllCustomSelects();
     };
 
     function showToast(msg) {
@@ -1870,7 +1997,8 @@
       return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
-    // Khởi tạo ngôn ngữ khi tải trang
+    // Khởi tạo Custom Selects & Ngôn ngữ khi tải trang
+    initCustomSelects();
     applyTranslations();
   </script>
 </body>
