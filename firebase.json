@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "site": "hanoi-wanderlist",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}
