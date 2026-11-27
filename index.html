@@ -466,6 +466,22 @@
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+    /**
+     * Hàm kiểm tra an toàn URL (Bảo vệ XSS)
+     * Chỉ cho phép giao thức http://, https:// hoặc ảnh chuỗi data:image/
+     */
+    function isSafeUrl(urlString) {
+      if (!urlString || typeof urlString !== 'string') return false;
+      const trimmed = urlString.trim();
+      if (trimmed.startsWith("data:image/")) return true;
+      try {
+        const parsed = new URL(trimmed);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch (e) {
+        return false;
+      }
+    }
+
     const firebaseConfig = {
       apiKey: "AIzaSyC-Htw5JYoBaiWKocIPipXP0N9P2mQcm5I",
       authDomain: "hanoi-wanderlist.netlify.app",
@@ -1034,7 +1050,10 @@
     window.addPhotoByUrl = function() {
       const input = document.getElementById("photoUrlInput");
       const url = input.value.trim();
-      if (!url || !/^https?:\/\//i.test(url)) return;
+      if (!url || !isSafeUrl(url)) {
+        showToast("⚠️ Link ảnh không hợp lệ hoặc không an toàn!");
+        return;
+      }
       modalPhotos.push(url);
       input.value = "";
       renderModalPhotoPreview();
@@ -1063,7 +1082,7 @@
 
       container.innerHTML = modalPhotos.map((src, idx) => `
         <div class="relative group aspect-square rounded-xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-200 dark:bg-slate-900">
-          <img src="${src}" alt="Photo ${idx + 1}" class="w-full h-full object-cover" />
+          <img src="${escapeHtml(src)}" alt="Photo ${idx + 1}" class="w-full h-full object-cover" />
           ${idx === 0 ? `<span class="absolute bottom-1 left-1 text-[9px] font-extrabold bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-md shadow-xs">${t("coverBadge")}</span>` : `
             <button type="button" onclick="setCoverPhoto(${idx})" class="opacity-0 group-hover:opacity-100 absolute bottom-1 left-1 text-[9px] font-bold bg-black/75 text-white px-1.5 py-0.5 rounded-md cursor-pointer transition">
               ${t("setCoverBtn")}
@@ -1080,7 +1099,9 @@
       const place = allPlaces.find(p => p.id === placeId);
       if (!place || !place.images || place.images.length === 0) return;
 
-      lightboxPhotos = place.images;
+      lightboxPhotos = place.images.filter(img => isSafeUrl(img));
+      if (lightboxPhotos.length === 0) return;
+
       lightboxIndex = startIndex;
       lightboxPlaceName = place.name;
 
@@ -1328,6 +1349,10 @@
       const btn = document.getElementById("extractBtn");
 
       if (!urlInput) return;
+      if (!isSafeUrl(urlInput)) {
+        hint.textContent = "⚠️ Liên kết không hợp lệ hoặc chứa giao thức không an toàn.";
+        return;
+      }
 
       document.getElementById("placeSourceUrl").value = urlInput;
       btn.disabled = true;
@@ -1357,7 +1382,9 @@
           if (!extractedTitle) extractedTitle = json.data.title || "";
           extractedDesc = json.data.description || "";
           if (json.data.image && json.data.image.url && !json.data.image.url.includes("google_logo")) {
-            extractedImage = json.data.image.url;
+            if (isSafeUrl(json.data.image.url)) {
+              extractedImage = json.data.image.url;
+            }
           }
         }
 
@@ -1460,8 +1487,8 @@
       const timeLabel = t("timeNames")[p.bestTime] || p.bestTime || t("timeNames")["Cả ngày"];
       const stars = "⭐".repeat(Number(p.rating) || 5);
       const mapQuery = encodeURIComponent(`${p.name} ${p.address || p.district} Hà Nội`);
-      const safeSourceUrl = p.sourceUrl && /^https?:\/\//i.test(p.sourceUrl) ? p.sourceUrl : "";
-      const photos = Array.isArray(p.images) ? p.images : [];
+      const safeSourceUrl = p.sourceUrl && isSafeUrl(p.sourceUrl) ? p.sourceUrl : "";
+      const photos = Array.isArray(p.images) ? p.images.filter(img => isSafeUrl(img)) : [];
       const hasPhotos = photos.length > 0;
 
       if (currentViewMode === "list") {
@@ -1470,7 +1497,7 @@
             <div class="flex items-start sm:items-center gap-3.5 min-w-0">
               ${hasPhotos ? `
                 <div onclick="openLightbox('${p.id}', 0)" class="relative w-12 h-12 rounded-2xl overflow-hidden shrink-0 cursor-pointer group shadow-xs">
-                  <img src="${photos[0]}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover group-hover:scale-110 transition" />
+                  <img src="${escapeHtml(photos[0])}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover group-hover:scale-110 transition" />
                   ${photos.length > 1 ? `<span class="absolute bottom-0 right-0 bg-black/75 text-white text-[9px] font-bold px-1 rounded-tl-md">+${photos.length - 1}</span>` : ''}
                 </div>
               ` : `
@@ -1497,7 +1524,7 @@
               <button onclick="toggleStatus('${p.id}', '${p.status}')" class="text-xs font-bold px-2.5 py-1.5 rounded-xl cursor-pointer transition ${isVisited ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300'}">
                 ${isVisited ? t("cardVisited") : t("cardWant")}
               </button>
-              <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener" class="bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-xs font-bold px-2.5 py-1.5 rounded-xl">
+              <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener noreferrer" class="bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-xs font-bold px-2.5 py-1.5 rounded-xl">
                 🗺️ Maps
               </a>
               <button onclick="sharePlaceCard('${p.id}')" class="text-slate-500 hover:text-amber-600 px-1.5 text-xs font-semibold cursor-pointer">📤</button>
@@ -1510,7 +1537,7 @@
 
       const cardCoverHtml = hasPhotos ? `
         <div class="h-44 relative overflow-hidden bg-slate-200 dark:bg-slate-800 group">
-          <img src="${photos[0]}" alt="${escapeHtml(p.name)}" onclick="openLightbox('${p.id}', 0)"
+          <img src="${escapeHtml(photos[0])}" alt="${escapeHtml(p.name)}" onclick="openLightbox('${p.id}', 0)"
             class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition duration-500" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/25 pointer-events-none"></div>
           
@@ -1557,7 +1584,7 @@
         <div class="flex items-center gap-1.5 mt-3 overflow-x-auto no-scrollbar pb-0.5">
           ${photos.slice(0, 5).map((imgSrc, idx) => `
             <button type="button" onclick="openLightbox('${p.id}', ${idx})" class="w-11 h-11 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer hover:ring-2 hover:ring-amber-500 transition relative">
-              <img src="${imgSrc}" alt="Thumb ${idx + 1}" class="w-full h-full object-cover" />
+              <img src="${escapeHtml(imgSrc)}" alt="Thumb ${idx + 1}" class="w-full h-full object-cover" />
               ${idx === 4 && photos.length > 5 ? `<span class="absolute inset-0 bg-black/65 text-white text-[10px] font-extrabold flex items-center justify-center">+${photos.length - 5}</span>` : ''}
             </button>
           `).join("")}
@@ -1590,12 +1617,12 @@
 
             <div class="flex items-center justify-between pt-3.5 mt-4 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold">
               <div class="flex items-center gap-1.5">
-                <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener"
+                <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener noreferrer"
                   class="bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 text-blue-700 dark:text-blue-300 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
                   <span>🗺️ Maps</span>
                 </a>
                 ${safeSourceUrl ? `
-                  <a href="${escapeHtml(safeSourceUrl)}" target="_blank" rel="noopener"
+                  <a href="${escapeHtml(safeSourceUrl)}" target="_blank" rel="noopener noreferrer"
                     class="bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 text-amber-800 dark:text-amber-300 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
                     <span>${t("cardSource")}</span>
                   </a>
@@ -1710,7 +1737,7 @@
       document.getElementById("placeRating").value = p.rating || "5";
       document.getElementById("placeFavorite").checked = !!p.favorite;
       document.getElementById("placeNote").value = p.note || "";
-      modalPhotos = Array.isArray(p.images) ? [...p.images] : [];
+      modalPhotos = Array.isArray(p.images) ? p.images.filter(img => isSafeUrl(img)) : [];
       renderModalPhotoPreview();
       document.getElementById("extractHint").textContent = t("extractHintDefault");
       document.getElementById("modalTitle").textContent = t("modalEditTitle");
@@ -1725,6 +1752,14 @@
       const manualUrl = document.getElementById("sourceUrlInput").value.trim();
       const savedUrl = document.getElementById("placeSourceUrl").value.trim() || manualUrl;
 
+      // Kiểm tra tính an toàn của đường dẫn trước khi lưu
+      if (savedUrl && !isSafeUrl(savedUrl)) {
+        showToast("⚠️ Đường dẫn nguồn không hợp lệ hoặc không an toàn!");
+        return;
+      }
+
+      const validPhotos = modalPhotos.filter(img => isSafeUrl(img));
+
       const data = {
         name: document.getElementById("placeName").value.trim(),
         district: document.getElementById("placeDistrict").value,
@@ -1737,7 +1772,7 @@
         favorite: document.getElementById("placeFavorite").checked,
         note: document.getElementById("placeNote").value.trim(),
         sourceUrl: savedUrl,
-        images: modalPhotos,
+        images: validPhotos,
         userId: currentUser.uid
       };
 
