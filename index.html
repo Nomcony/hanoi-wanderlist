@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanoi Wanderlist — Bản đồ ăn chơi Hà Nội</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #f8fafc; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🏮</span>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Hanoi Wanderlist</h1>
+          <span id="syncStatus" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Đang kết nối...
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Lưu giữ những góc quán, món ngon & tọa độ chill nhất Thủ đô</p>
+      </div>
+      <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm cursor-pointer">
+        <span>+ Thêm địa điểm</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+    
+    <!-- Stats Bar -->
+    <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium">Tổng địa điểm</p>
+        <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs text-amber-600 font-medium">Muốn đến</p>
+        <p id="statWant" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs text-emerald-600 font-medium">Đã ghé thăm</p>
+        <p id="statVisited" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-6 flex flex-col md:flex-row gap-3">
+      <input id="searchInput" type="text" placeholder="Tìm tên quán, món ăn, đường phố..." oninput="renderPlaces()"
+        class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      
+      <select id="filterDistrict" onchange="renderPlaces()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+        <option value="ALL">Tất cả quận/huyện</option>
+        <option value="Hoàn Kiếm">Hoàn Kiếm</option>
+        <option value="Ba Đình">Ba Đình</option>
+        <option value="Tây Hồ">Tây Hồ</option>
+        <option value="Đống Đa">Đống Đa</option>
+        <option value="Hai Bà Trưng">Hai Bà Trưng</option>
+        <option value="Cầu Giấy">Cầu Giấy</option>
+        <option value="Thanh Xuân">Thanh Xuân</option>
+        <option value="Long Biên">Long Biên</option>
+        <option value="Nam Từ Liêm">Nam Từ Liêm</option>
+        <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
+        <option value="Hà Đông">Hà Đông</option>
+        <option value="Hoàng Mai">Hoàng Mai</option>
+        <option value="Khác">Quận/Huyện khác</option>
+      </select>
+
+      <select id="filterCategory" onchange="renderPlaces()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+        <option value="ALL">Tất cả danh mục</option>
+        <option value="Cà phê & Trà">☕ Cà phê & Trà</option>
+        <option value="Ẩm thực">🍜 Ẩm thực</option>
+        <option value="Di tích & Bảo tàng">🏛️ Di tích & Bảo tàng</option>
+        <option value="Dạo chơi & Check-in">📸 Dạo chơi & Check-in</option>
+        <option value="Nightlife & Bar">🍸 Nightlife & Bar</option>
+      </select>
+
+      <select id="filterStatus" onchange="renderPlaces()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+        <option value="ALL">Tất cả trạng thái</option>
+        <option value="want">📌 Muốn đến</option>
+        <option value="visited">✅ Đã ghé thăm</option>
+      </select>
+    </div>
+
+    <!-- Places Grid -->
+    <div id="placesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300">
+      <p class="text-4xl mb-3">🗺️</p>
+      <p class="text-slate-600 font-medium">Chưa có địa điểm nào khớp với bộ lọc hiện tại</p>
+      <button onclick="resetFilters()" class="mt-3 text-sm text-amber-600 hover:underline font-medium cursor-pointer">Xóa bộ lọc</button>
+    </div>
+  </main>
+
+  <!-- Add / Edit Modal -->
+  <div id="placeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h2 id="modalTitle" class="text-lg font-bold text-slate-900">Thêm địa điểm mới</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Smart URL Extractor Box -->
+      <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 mb-4">
+        <label class="block text-xs font-bold text-amber-900 mb-1.5 flex items-center gap-1.5">
+          <span>🔗</span> Trích xuất tự động từ đường link (Google Maps, Bài review, TikTok, FB...)
+        </label>
+        <div class="flex gap-2">
+          <input id="sourceUrlInput" type="url" placeholder="Dán link Google Maps, bài báo, TikTok vào đây..."
+            class="flex-1 px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <button type="button" id="extractBtn" onclick="extractFromUrl()"
+            class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer shrink-0">
+            Trích xuất
+          </button>
+        </div>
+        <p id="extractHint" class="text-[11px] text-amber-700 mt-1.5">Hỗ trợ tự tách tên quán, địa chỉ, quận/huyện, danh mục & lưu link gốc.</p>
+      </div>
+
+      <form id="placeForm" onsubmit="handleSavePlace(event)" class="space-y-4">
+        <input type="hidden" id="placeId" />
+        <input type="hidden" id="placeSourceUrl" />
+        
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tên địa điểm *</label>
+          <input id="placeName" type="text" required placeholder="VD: Cà phê Giảng, Phở Thìn Lò Đúc..."
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Quận / Huyện</label>
+            <select id="placeDistrict" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+              <option value="Hoàn Kiếm">Hoàn Kiếm</option>
+              <option value="Ba Đình">Ba Đình</option>
+              <option value="Tây Hồ">Tây Hồ</option>
+              <option value="Đống Đa">Đống Đa</option>
+              <option value="Hai Bà Trưng">Hai Bà Trưng</option>
+              <option value="Cầu Giấy">Cầu Giấy</option>
+              <option value="Thanh Xuân">Thanh Xuân</option>
+              <option value="Long Biên">Long Biên</option>
+              <option value="Nam Từ Liêm">Nam Từ Liêm</option>
+              <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
+              <option value="Hà Đông">Hà Đông</option>
+              <option value="Hoàng Mai">Hoàng Mai</option>
+              <option value="Khác">Quận/Huyện khác</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Danh mục</label>
+            <select id="placeCategory" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+              <option value="Cà phê & Trà">☕ Cà phê & Trà</option>
+              <option value="Ẩm thực">🍜 Ẩm thực</option>
+              <option value="Di tích & Bảo tàng">🏛️ Di tích & Bảo tàng</option>
+              <option value="Dạo chơi & Check-in">📸 Dạo chơi & Check-in</option>
+              <option value="Nightlife & Bar">🍸 Nightlife & Bar</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ cụ thể</label>
+          <input id="placeAddress" type="text" placeholder="VD: Ngõ 39 Nguyễn Hữu Huân, Hoàn Kiếm"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Trạng thái</label>
+            <select id="placeStatus" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+              <option value="want">📌 Muốn đến</option>
+              <option value="visited">✅ Đã ghé thăm</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Đánh giá (1 - 5 sao)</label>
+            <select id="placeRating" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+              <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+              <option value="4">⭐⭐⭐⭐ (4/5)</option>
+              <option value="3">⭐⭐⭐ (3/5)</option>
+              <option value="2">⭐⭐ (2/5)</option>
+              <option value="1">⭐ (1/5)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú / Món nên thử</label>
+          <textarea id="placeNote" rows="3" placeholder="VD: Nên gọi cà phê trứng nóng, đi tầm 8h sáng cho vắng..."
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">Hủy</button>
+          <button type="submit" id="saveBtn" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm cursor-pointer">Lưu địa điểm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <!-- Firebase SDK & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC-Htw5JYoBaiWKocIPipXP0N9P2mQcm5I",
+      authDomain: "hanoi-76f48.firebaseapp.com",
+      projectId: "hanoi-76f48",
+      storageBucket: "hanoi-76f48.firebasestorage.app",
+      messagingSenderId: "70645436776",
+      appId: "1:70645436776:web:de308db4debcb0ca9d46dd",
+      measurementId: "G-LD2YXVDBDQ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const placesCol = collection(db, "hanoi_places");
+
+    let allPlaces = [];
+    let isSeeded = false;
+
+    const samplePlaces = [
+      { name: "Cà phê Giảng", district: "Hoàn Kiếm", category: "Cà phê & Trà", address: "Ngõ 39 Nguyễn Hữu Huân, Hoàn Kiếm", status: "visited", rating: 5, note: "Nơi khai sinh cà phê trứng Hà Nội. Nên thử cà phê trứng nóng hoặc cacao trứng.", sourceUrl: "" },
+      { name: "Hoàng Thành Thăng Long", district: "Ba Đình", category: "Di tích & Bảo tàng", address: "19C Hoàng Diệu, Ba Đình", status: "want", rating: 5, note: "Nên đi buổi sáng sớm hoặc tham gia tour đêm Giải mã Hoàng Thành.", sourceUrl: "" },
+      { name: "Bún Chả Hàng Quạt", district: "Hoàn Kiếm", category: "Ẩm thực", address: "Ngõ 74 Hàng Quạt, Hoàn Kiếm", status: "want", rating: 4, note: "Quán nằm sâu trong ngõ nhỏ phố cổ, mở bán buổi trưa rất đông.", sourceUrl: "" },
+      { name: "Đường Thanh Niên & Hồ Tây", district: "Tây Hồ", category: "Dạo chơi & Check-in", address: "Đường Thanh Niên, Tây Hồ", status: "visited", rating: 5, note: "Ngắm hoàng hôn đẹp nhất Hà Nội, kết hợp ăn kem Hồ Tây hoặc bánh tôm.", sourceUrl: "" }
+    ];
+
+    const districtKeywords = [
+      { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng buồm", "hàng bạc", "hàng gai", "hàng trống", "tràng tiền", "lý thường kiệt", "hai bà trưng", "nguyễn hữu huân", "tạ hiện", "đinh tiên hoàng", "hồ gươm", "hàng quạt", "hàng bông", "cửa nam"] },
+      { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "điện biên phủ", "kim mã", "liễu giai", "đội cấn", "quán thánh", "ngọc hà", "giảng võ", "trúc bạch"] },
+      { name: "Tây Hồ", keys: ["tây hồ", "tay ho", "hồ tây", "thanh niên", "quảng an", "xuân diệu", "tô ngọc vân", "nhật chiêu", "trích sài", "thụy khuê", "lạc long quân", "âu cơ"] },
+      { name: "Đống Đa", keys: ["đống đa", "dong da", "xã đàn", "ô chợ dừa", "tôn đức thắng", "chùa láng", "huỳnh thúc kháng", "thái hà", "khâm thiên", "cát linh", "văn miếu"] },
+      { name: "Hai Bà Trưng", keys: ["hai bà trưng", "hai ba trung", "bà triệu", "phố huế", "bạch mai", "lò đúc", "triệu việt vương", "bùi thị xuân", "lê đại hành", "minh khai", "times city"] },
+      { name: "Cầu Giấy", keys: ["cầu giấy", "cau giay", "xuân thủy", "trần thái tông", "duy tân", "trung hòa", "nguyễn khang", "hoàng quốc việt", "tô hiệu", "nghĩa tân"] },
+      { name: "Thanh Xuân", keys: ["thanh xuân", "thanh xuan", "nguyễn trãi", "lê văn lương", "vũ trọng phụng", "nhân chính", "khương trung", "royal city"] },
+      { name: "Long Biên", keys: ["long biên", "long bien", "nguyễn văn cừ", "ngọc lâm", "aeon mall long biên", "việt hưng", "bồ đề"] },
+      { name: "Nam Từ Liêm", keys: ["nam từ liêm", "nam tu liem", "mỹ đình", "mễ trì", "hàm nghi", "lê đức thọ", "trần hữu dực"] },
+      { name: "Bắc Từ Liêm", keys: ["bắc từ liêm", "bac tu liem", "cổ nhuế", "phạm văn đồng", "xuân đỉnh", "nhổn"] },
+      { name: "Hà Đông", keys: ["hà đông", "ha dong", "văn quán", "mỗ lao", "quang trung", "tố hữu", "dương nội"] },
+      { name: "Hoàng Mai", keys: ["hoàng mai", "hoang mai", "linh đàm", "định công", "giải phóng", "trương định", "yên sở"] }
+    ];
+
+    function detectDistrict(text) {
+      const lower = text.toLowerCase();
+      for (const d of districtKeywords) {
+        if (d.keys.some(k => lower.includes(k))) return d.name;
+      }
+      return null;
+    }
+
+    function detectCategory(text) {
+      const lower = text.toLowerCase();
+      if (/(cà phê|cafe|coffee|trà sữa|trà chanh|matcha|tiệm bánh|bakery|roastery|tea|boba)/.test(lower)) return "Cà phê & Trà";
+      if (/(cháo|phở|bún|miến|mì|bánh mì|bánh cuốn|bánh đa|lẩu|nướng|cơm|xôi|chả|ốc|chè|kem|nem|gà|vịt|bò|hải sản|nhà hàng|quán ăn|ẩm thực|ăn vặt|restaurant|eatery|food|dining|noodle)/.test(lower)) return "Ẩm thực";
+      if (/(bảo tàng|di tích|chùa|đền|hoàng thành|văn miếu|nhà tù|lăng|triển lãm|museum|temple|pagoda)/.test(lower)) return "Di tích & Bảo tàng";
+      if (/(bar|pub|club|cocktail|beer|bia|speakeasy|nightlife|lounge)/.test(lower)) return "Nightlife & Bar";
+      return "Dạo chơi & Check-in";
+    }
+
+    // Hàm trích xuất thông tin từ đường link
+    window.extractFromUrl = async function() {
+      const urlInput = document.getElementById("sourceUrlInput").value.trim();
+      const hint = document.getElementById("extractHint");
+      const btn = document.getElementById("extractBtn");
+
+      if (!urlInput) {
+        showToast("Vui lòng dán đường link trước khi bấm trích xuất!");
+        return;
+      }
+
+      document.getElementById("placeSourceUrl").value = urlInput;
+      btn.disabled = true;
+      btn.textContent = "Đang đọc...";
+      hint.textContent = "Đang phân tích đường link và bóc tách dữ liệu...";
+
+      try {
+        let extractedTitle = "";
+        let extractedDesc = "";
+        let extractedAddress = "";
+
+        // Trường hợp 1: Link Google Maps đầy đủ (/maps/place/Ten+Quan/...)
+        if (urlInput.includes("google.com/maps/place/")) {
+          const match = urlInput.match(/\/maps\/place\/([^\/\@\?]+)/);
+          if (match && match[1]) {
+            const rawPlace = decodeURIComponent(match[1].replace(/\+/g, " "));
+            const parts = rawPlace.split(",");
+            extractedTitle = parts[0].trim();
+            if (parts.length > 1) extractedAddress = parts.slice(1).join(",").trim();
+          }
+        }
+
+        // Trường hợp 2: Gọi API Microlink để đọc metadata của link rút gọn (maps.app.goo.gl) hoặc bài báo/review
+        if (!extractedTitle) {
+          const apiUrl = `https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`;
+          const res = await fetch(apiUrl);
+          const json = await res.json();
+
+          if (json.status === "success" && json.data) {
+            extractedTitle = json.data.title || "";
+            extractedDesc = json.data.description || "";
+          }
+        }
+
+        // Làm sạch đuôi tên nền tảng
+        extractedTitle = extractedTitle
+          .replace(/\s*[-|–]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
+          .trim();
+
+        // Tách riêng "Tên quán" và "Địa chỉ cụ thể" khi ngăn cách bởi dấu chấm giữa "·" (định dạng chuẩn của Google Maps)
+        if (extractedTitle.includes("·")) {
+          const splitTitle = extractedTitle.split("·");
+          extractedTitle = splitTitle[0].trim();
+          const addrPart = splitTitle.slice(1).join(", ").trim();
+          if (addrPart && !extractedAddress) {
+            extractedAddress = addrPart;
+          }
+        }
+
+        // Dọn dẹp phần dư thừa ở cuối địa chỉ như ", Việt Nam" hoặc mã bưu chính 6 chữ số
+        if (extractedAddress) {
+          extractedAddress = extractedAddress
+            .replace(/,\s*(Việt Nam|Vietnam)\s*$/i, "")
+            .replace(/,\s*\d{5,6}\s*$/, "")
+            .trim();
+        }
+
+        const combinedText = `${extractedTitle} ${extractedDesc} ${extractedAddress}`;
+        const detectedDist = detectDistrict(combinedText);
+        const detectedCat = detectCategory(combinedText);
+
+        // Điền tự động vào các ô
+        if (extractedTitle && !extractedTitle.toLowerCase().includes("tiktok - make your day") && !extractedTitle.toLowerCase().includes("log into facebook")) {
+          document.getElementById("placeName").value = extractedTitle;
+        }
+        if (extractedAddress) {
+          document.getElementById("placeAddress").value = extractedAddress;
+        }
+        if (detectedDist) {
+          document.getElementById("placeDistrict").value = detectedDist;
+        }
+        document.getElementById("placeCategory").value = detectedCat;
+
+        const currentNote = document.getElementById("placeNote").value.trim();
+        if (extractedDesc && !currentNote) {
+          document.getElementById("placeNote").value = extractedDesc.slice(0, 260) + (extractedDesc.length > 260 ? "..." : "");
+        }
+
+        if (extractedTitle && !extractedTitle.toLowerCase().includes("tiktok - make your day")) {
+          hint.textContent = "✅ Đã tách tên quán & địa chỉ! Bạn kiểm tra lại trước khi lưu nhé.";
+          showToast("Đã tự động điền thông tin từ link!");
+        } else {
+          hint.textContent = "⚠️ Link mạng xã hội hạn chế đọc tự động, đã lưu link gốc — bạn nhập thêm tên quán nhé.";
+          showToast("Đã lưu link gốc vào thẻ địa điểm!");
+        }
+      } catch (err) {
+        console.error(err);
+        hint.textContent = "⚠️ Không đọc được nội dung tự động từ trang này, nhưng đã lưu link gốc.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Trích xuất";
+      }
+    };
+
+    function setSyncBadge(state, text) {
+      const badge = document.getElementById("syncStatus");
+      if (state === "ok") {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${text}`;
+      } else if (state === "syncing") {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>${text}`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>${text}`;
+      }
+    }
+
+    onSnapshot(placesCol, async (snapshot) => {
+      if (snapshot.empty && !isSeeded && !localStorage.getItem("hanoi_seeded_v1")) {
+        isSeeded = true;
+        localStorage.setItem("hanoi_seeded_v1", "true");
+        setSyncBadge("syncing", "Đang tạo dữ liệu mẫu...");
+        for (const item of samplePlaces) {
+          await addDoc(placesCol, { ...item, createdAt: serverTimestamp() });
+        }
+        return;
+      }
+
+      allPlaces = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      allPlaces.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setSyncBadge("ok", "Đã đồng bộ trực tuyến");
+      updateStats();
+      window.renderPlaces();
+    }, (error) => {
+      console.error("Firestore error:", error);
+      setSyncBadge("error", "Lỗi kết nối Database");
+      showToast("Không thể kết nối Firebase. Kiểm tra lại Firestore Rules!");
+    });
+
+    function updateStats() {
+      document.getElementById("statTotal").textContent = allPlaces.length;
+      document.getElementById("statWant").textContent = allPlaces.filter(p => p.status === "want").length;
+      document.getElementById("statVisited").textContent = allPlaces.filter(p => p.status === "visited").length;
+    }
+
+    window.renderPlaces = function() {
+      const search = document.getElementById("searchInput").value.toLowerCase().trim();
+      const district = document.getElementById("filterDistrict").value;
+      const category = document.getElementById("filterCategory").value;
+      const status = document.getElementById("filterStatus").value;
+
+      const filtered = allPlaces.filter(p => {
+        const matchSearch = !search || 
+          (p.name && p.name.toLowerCase().includes(search)) ||
+          (p.address && p.address.toLowerCase().includes(search)) ||
+          (p.note && p.note.toLowerCase().includes(search));
+        const matchDistrict = district === "ALL" || p.district === district;
+        const matchCategory = category === "ALL" || p.category === category;
+        const matchStatus = status === "ALL" || p.status === status;
+        return matchSearch && matchDistrict && matchCategory && matchStatus;
+      });
+
+      const grid = document.getElementById("placesGrid");
+      const empty = document.getElementById("emptyState");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered.map(p => {
+        const isVisited = p.status === "visited";
+        const stars = "⭐".repeat(Number(p.rating) || 5);
+        const mapQuery = encodeURIComponent(`${p.name} ${p.address || p.district} Hà Nội`);
+        const safeSourceUrl = p.sourceUrl && /^https?:\/\//i.test(p.sourceUrl) ? p.sourceUrl : "";
+        
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">${p.category}</span>
+                <button onclick="toggleStatus('${p.id}', '${p.status}')" title="Bấm để đổi trạng thái"
+                  class="text-xs font-semibold px-2.5 py-1 rounded-lg cursor-pointer transition ${isVisited ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}">
+                  ${isVisited ? '✅ Đã ghé thăm' : '📌 Muốn đến'}
+                </button>
+              </div>
+              
+              <h3 class="text-lg font-bold text-slate-900 leading-snug">${escapeHtml(p.name)}</h3>
+              <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                <span>📍</span> <strong>${escapeHtml(p.district)}</strong> ${p.address ? `• ${escapeHtml(p.address)}` : ''}
+              </p>
+              <div class="text-xs mt-2">${stars}</div>
+              
+              ${p.note ? `<p class="text-sm text-slate-600 mt-3 bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed">${escapeHtml(p.note)}</p>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100 text-xs font-medium">
+              <div class="flex items-center gap-3">
+                <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener"
+                  class="text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                  <span>🗺️ Maps</span>
+                </a>
+                ${safeSourceUrl ? `
+                  <a href="${escapeHtml(safeSourceUrl)}" target="_blank" rel="noopener"
+                    class="text-amber-600 hover:text-amber-800 flex items-center gap-1">
+                    <span>🔗 Link gốc</span>
+                  </a>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-3">
+                <button onclick="editPlace('${p.id}')" class="text-slate-600 hover:text-amber-600 cursor-pointer">Sửa</button>
+                <button onclick="removePlace('${p.id}')" class="text-slate-400 hover:text-rose-600 cursor-pointer">Xóa</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.openModal = function() {
+      document.getElementById("placeForm").reset();
+      document.getElementById("placeId").value = "";
+      document.getElementById("placeSourceUrl").value = "";
+      document.getElementById("sourceUrlInput").value = "";
+      document.getElementById("extractHint").textContent = "Hỗ trợ tự tách tên quán, địa chỉ, quận/huyện, danh mục & lưu link gốc.";
+      document.getElementById("modalTitle").textContent = "Thêm địa điểm mới";
+      document.getElementById("placeModal").classList.remove("hidden");
+      document.getElementById("placeModal").classList.add("flex");
+    };
+
+    window.closeModal = function() {
+      document.getElementById("placeModal").classList.add("hidden");
+      document.getElementById("placeModal").classList.remove("flex");
+    };
+
+    window.editPlace = function(id) {
+      const p = allPlaces.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById("placeId").value = p.id;
+      document.getElementById("placeSourceUrl").value = p.sourceUrl || "";
+      document.getElementById("sourceUrlInput").value = p.sourceUrl || "";
+      document.getElementById("placeName").value = p.name || "";
+      document.getElementById("placeDistrict").value = p.district || "Hoàn Kiếm";
+      document.getElementById("placeCategory").value = p.category || "Cà phê & Trà";
+      document.getElementById("placeAddress").value = p.address || "";
+      document.getElementById("placeStatus").value = p.status || "want";
+      document.getElementById("placeRating").value = p.rating || "5";
+      document.getElementById("placeNote").value = p.note || "";
+      document.getElementById("modalTitle").textContent = "Chỉnh sửa địa điểm";
+      document.getElementById("placeModal").classList.remove("hidden");
+      document.getElementById("placeModal").classList.add("flex");
+    };
+
+    window.handleSavePlace = async function(e) {
+      e.preventDefault();
+      const id = document.getElementById("placeId").value;
+      const manualUrl = document.getElementById("sourceUrlInput").value.trim();
+      const savedUrl = document.getElementById("placeSourceUrl").value.trim() || manualUrl;
+
+      const data = {
+        name: document.getElementById("placeName").value.trim(),
+        district: document.getElementById("placeDistrict").value,
+        category: document.getElementById("placeCategory").value,
+        address: document.getElementById("placeAddress").value.trim(),
+        status: document.getElementById("placeStatus").value,
+        rating: Number(document.getElementById("placeRating").value),
+        note: document.getElementById("placeNote").value.trim(),
+        sourceUrl: savedUrl
+      };
+
+      setSyncBadge("syncing", "Đang lưu...");
+      closeModal();
+
+      try {
+        if (id) {
+          await updateDoc(doc(db, "hanoi_places", id), data);
+          showToast("Đã cập nhật địa điểm!");
+        } else {
+          await addDoc(placesCol, { ...data, createdAt: serverTimestamp() });
+          showToast("Đã lưu địa điểm mới lên đám mây!");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Lỗi khi lưu dữ liệu!");
+      }
+    };
+
+    window.toggleStatus = async function(id, currentStatus) {
+      const nextStatus = currentStatus === "visited" ? "want" : "visited";
+      setSyncBadge("syncing", "Đang cập nhật...");
+      await updateDoc(doc(db, "hanoi_places", id), { status: nextStatus });
+      showToast(nextStatus === "visited" ? "Đã đánh dấu: Đã ghé thăm!" : "Đã chuyển về: Muốn đến");
+    };
+
+    window.removePlace = async function(id) {
+      if (!confirm("Bạn có chắc muốn xóa địa điểm này khỏi danh sách?")) return;
+      setSyncBadge("syncing", "Đang xóa...");
+      await deleteDoc(doc(db, "hanoi_places", id));
+      showToast("Đã xóa địa điểm!");
+    };
+
+    window.resetFilters = function() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("filterDistrict").value = "ALL";
+      document.getElementById("filterCategory").value = "ALL";
+      document.getElementById("filterStatus").value = "ALL";
+      renderPlaces();
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      setTimeout(() => toast.classList.add("opacity-0"), 2800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
