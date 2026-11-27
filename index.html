@@ -76,23 +76,23 @@
         </button>
 
         <!-- Logged Out Button -->
-        <button id="loginBtn" onclick="loginWithGoogle()" class="hidden bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-2 text-sm cursor-pointer active:scale-95">
+        <button id="loginBtn" onclick="loginWithGoogle()" class="hidden h-9 px-4 rounded-xl bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold shadow-sm transition flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap cursor-pointer active:scale-95 shrink-0">
           <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"/></svg>
           <span data-i18n="loginBtn">Đăng nhập Google</span>
         </button>
 
-        <!-- Logged In Controls -->
-        <div id="userControls" class="hidden items-center gap-2">
-          <button onclick="pickRandomPlace()" class="bg-amber-100 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 text-amber-900 dark:text-amber-300 font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer active:scale-95">
+        <!-- Logged In Controls (Được tinh chỉnh chuẩn kích thước & không bị nhảy dòng) -->
+        <div id="userControls" class="hidden items-center gap-2 shrink-0">
+          <button onclick="pickRandomPlace()" class="h-9 px-3.5 rounded-xl bg-amber-100/90 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 text-amber-900 dark:text-amber-300 font-bold text-xs sm:text-sm border border-amber-200/80 dark:border-amber-500/30 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 shrink-0 shadow-xs">
             <span>🎲</span>
-            <span class="hidden sm:inline" data-i18n="randomBtn">Hôm nay đi đâu?</span>
+            <span data-i18n="randomBtn">Hôm nay đi đâu?</span>
           </button>
 
-          <button onclick="openModal()" class="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-md shadow-amber-600/20 transition flex items-center gap-1 text-xs sm:text-sm cursor-pointer active:scale-95">
+          <button onclick="openModal()" class="h-9 px-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-amber-600/20 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 shrink-0">
             <span data-i18n="addBtn">+ Thêm địa điểm</span>
           </button>
 
-          <div class="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
+          <div class="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700 shrink-0">
             <img id="userAvatar" src="" alt="Avatar" class="w-8 h-8 rounded-full ring-2 ring-amber-400/60 object-cover" />
             <div class="hidden lg:block text-left">
               <p id="userName" class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight max-w-[100px] truncate"></p>
@@ -291,7 +291,7 @@
   <!-- Add / Edit Modal -->
   <div id="placeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="relative max-w-lg w-full">
-      <!-- Nút X đóng Modal hiển thị ngoài viền góc trên-phải của Box -->
+      <!-- Nút X đóng Modal góc trên-phải ngoài viền Box -->
       <button type="button" onclick="closeModal()" title="Đóng"
         class="absolute -top-3 -right-3 sm:-top-4 sm:-right-4 w-9 h-9 rounded-full bg-white dark:bg-slate-800 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 shadow-xl flex items-center justify-center font-bold text-lg cursor-pointer z-20 transition hover:scale-110 active:scale-95">
         &times;
@@ -907,7 +907,7 @@
     }
 
     /**
-     * Tự động khởi tạo Custom Select bo tròn cho tất cả thẻ <select>
+     * Khởi tạo Custom Select bo tròn
      */
     function initCustomSelects() {
       document.querySelectorAll("select").forEach(selectEl => {
