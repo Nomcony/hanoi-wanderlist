@@ -443,6 +443,21 @@
     </div>
   </div>
 
+  <!-- Delete Confirmation Modal (Giao diện xác nhận xóa trực tiếp trên Web) -->
+  <div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-pop text-center">
+      <div class="w-12 h-12 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4">
+        🗑️
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mb-2" data-i18n="confirmDeleteTitle">Xác nhận xóa</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6" data-i18n="confirmDelete">Bạn có chắc muốn xóa địa điểm này khỏi danh sách?</p>
+      <div class="flex gap-3 justify-center">
+        <button type="button" onclick="closeDeleteModal()" data-i18n="cancelBtn" class="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">Hủy</button>
+        <button type="button" onclick="executeRemovePlace()" data-i18n="confirmDeleteBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-600/20 cursor-pointer">Xóa ngay</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Fullscreen Photo Lightbox Modal -->
   <div id="lightboxModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm hidden items-center justify-center p-4 z-50 select-none">
     <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-2xl flex items-center justify-center cursor-pointer z-10">&times;</button>
@@ -509,6 +524,7 @@
     let lightboxPhotos = [];
     let lightboxIndex = 0;
     let lightboxPlaceName = "";
+    let pendingDeleteId = null;
 
     // Từ điển đa ngôn ngữ VI / EN / ZH
     const i18n = {
@@ -621,7 +637,9 @@
         cardDelete: "Xóa",
         districtGroupHeader: (d, n) => `📍 Quận ${d} (${n})`,
         lightboxCounter: (i, total) => `Ảnh ${i} / ${total}`,
+        confirmDeleteTitle: "Xác nhận xóa",
         confirmDelete: "Bạn có chắc muốn xóa địa điểm này khỏi danh sách?",
+        confirmDeleteBtn: "Xóa ngay",
         toastCopied: "📋 Đã chép thông tin quán — dán gửi bạn bè ngay!",
         toastSaved: "Đã lưu vào bản đồ của bạn!",
         toastUpdated: "Đã cập nhật địa điểm!",
@@ -736,7 +754,9 @@
         cardDelete: "Delete",
         districtGroupHeader: (d, n) => `📍 ${d} District (${n})`,
         lightboxCounter: (i, total) => `Photo ${i} of ${total}`,
+        confirmDeleteTitle: "Confirm Delete",
         confirmDelete: "Are you sure you want to delete this place?",
+        confirmDeleteBtn: "Delete",
         toastCopied: "📋 Place details copied — ready to share!",
         toastSaved: "Saved to your map!",
         toastUpdated: "Place updated!",
@@ -851,7 +871,9 @@
         cardDelete: "删除",
         districtGroupHeader: (d, n) => `📍 ${d} (${n})`,
         lightboxCounter: (i, total) => `第 ${i} 张 / 共 ${total} 张`,
+        confirmDeleteTitle: "确认删除",
         confirmDelete: "确定要从清单中删除此地点吗？",
+        confirmDeleteBtn: "删除",
         toastCopied: "📋 已复制地点详情 — 快去分享给朋友吧！",
         toastSaved: "已保存到您的地图！",
         toastUpdated: "地点信息已更新！",
@@ -1140,10 +1162,15 @@
 
     document.addEventListener("keydown", (e) => {
       const lb = document.getElementById("lightboxModal");
-      if (lb.classList.contains("hidden")) return;
-      if (e.key === "Escape") closeLightbox();
-      if (e.key === "ArrowLeft") prevLightboxPhoto();
-      if (e.key === "ArrowRight") nextLightboxPhoto();
+      const del = document.getElementById("deleteModal");
+      if (!lb.classList.contains("hidden")) {
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") prevLightboxPhoto();
+        if (e.key === "ArrowRight") nextLightboxPhoto();
+      }
+      if (!del.classList.contains("hidden") && e.key === "Escape") {
+        closeDeleteModal();
+      }
     });
 
     window.loginWithGoogle = async function() {
@@ -1798,11 +1825,34 @@
       await updateDoc(doc(db, "hanoi_places", id), { status: nextStatus });
     };
 
-    window.removePlace = async function(id) {
-      if (!confirm(t("confirmDelete"))) return;
+    // Mở Modal xác nhận xóa
+    window.removePlace = function(id) {
+      pendingDeleteId = id;
+      const modal = document.getElementById("deleteModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    // Đóng Modal xóa
+    window.closeDeleteModal = function() {
+      pendingDeleteId = null;
+      const modal = document.getElementById("deleteModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    // Thực thi lệnh xóa khi bấm "Xóa ngay" trên Modal
+    window.executeRemovePlace = async function() {
+      if (!pendingDeleteId) return;
+      const id = pendingDeleteId;
+      closeDeleteModal();
       setSyncBadge("syncing", t("syncing"));
-      await deleteDoc(doc(db, "hanoi_places", id));
-      showToast(t("toastDeleted"));
+      try {
+        await deleteDoc(doc(db, "hanoi_places", id));
+        showToast(t("toastDeleted"));
+      } catch (err) {
+        console.error("Lỗi khi xóa:", err);
+      }
     };
 
     window.resetFilters = function() {
