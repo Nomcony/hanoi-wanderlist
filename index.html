@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hanoi Wanderlist — Bản đồ ăn chơi Hà Nội</title>
+  <title>Hanoi Wanderlist — Bản đồ ăn chơi Hà Nội cá nhân</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -12,34 +12,69 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-  
   <!-- Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2.5">
           <span class="text-2xl">🏮</span>
           <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Hanoi Wanderlist</h1>
-          <span id="syncStatus" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            Đang kết nối...
+          <span id="syncStatus" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            Chưa đăng nhập
           </span>
         </div>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Lưu giữ những góc quán, món ngon & tọa độ chill nhất Thủ đô</p>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Kho lưu trữ góc quán, món ngon & tọa độ chill của riêng bạn</p>
       </div>
-      <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm cursor-pointer">
-        <span>+ Thêm địa điểm</span>
-      </button>
+
+      <!-- User Auth & Action Area -->
+      <div class="flex items-center gap-3">
+        <!-- Logged Out Button -->
+        <button id="loginBtn" onclick="loginWithGoogle()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"/></svg>
+          <span>Đăng nhập Google</span>
+        </button>
+
+        <!-- Logged In Controls -->
+        <div id="userControls" class="hidden items-center gap-3">
+          <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5 text-sm cursor-pointer">
+            <span>+ Thêm địa điểm</span>
+          </button>
+          <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+            <img id="userAvatar" src="" alt="Avatar" class="w-8 h-8 rounded-full border border-slate-300 object-cover" />
+            <div class="hidden md:block text-left">
+              <p id="userName" class="text-xs font-bold text-slate-800 leading-tight"></p>
+              <button onclick="logoutUser()" class="text-[11px] text-slate-400 hover:text-rose-600 cursor-pointer">Đăng xuất</button>
+            </div>
+            <button onclick="logoutUser()" title="Đăng xuất" class="md:hidden text-xs text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg border border-slate-200 cursor-pointer">Thoát</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+  <!-- Welcome / Login Screen (Shown when logged out) -->
+  <section id="authGate" class="max-w-xl mx-auto px-4 py-16 text-center flex-1 flex flex-col justify-center">
+    <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+      <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-5">🗺️</div>
+      <h2 class="text-2xl font-bold text-slate-900">Bản đồ Hà Nội của riêng bạn</h2>
+      <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">
+        Đăng nhập bằng tài khoản Google để tạo danh sách quán cà phê, hàng ăn và điểm check-in cá nhân. Dữ liệu của bạn được bảo mật riêng tư và đồng bộ tự động giữa điện thoại với máy tính.
+      </p>
+      <button onclick="loginWithGoogle()" class="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold px-6 py-3 rounded-xl shadow-sm transition cursor-pointer">
+        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"/></svg>
+        <span>Tiếp tục với Google</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Main App Content (Shown when logged in) -->
+  <main id="appMain" class="hidden max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
     
     <!-- Stats Bar -->
     <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <p class="text-xs text-slate-500 font-medium">Tổng địa điểm</p>
+        <p class="text-xs text-slate-500 font-medium">Tổng địa điểm của bạn</p>
         <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
       </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -212,7 +247,8 @@
   <!-- Firebase SDK & App Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC-Htw5JYoBaiWKocIPipXP0N9P2mQcm5I",
@@ -225,11 +261,14 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
     const db = getFirestore(app);
     const placesCol = collection(db, "hanoi_places");
 
+    let currentUser = null;
+    let unsubscribePlaces = null;
     let allPlaces = [];
-    let isSeeded = false;
 
     const samplePlaces = [
       { name: "Cà phê Giảng", district: "Hoàn Kiếm", category: "Cà phê & Trà", address: "Ngõ 39 Nguyễn Hữu Huân, Hoàn Kiếm", status: "visited", rating: 5, note: "Nơi khai sinh cà phê trứng Hà Nội. Nên thử cà phê trứng nóng hoặc cacao trứng.", sourceUrl: "" },
@@ -238,6 +277,83 @@
       { name: "Đường Thanh Niên & Hồ Tây", district: "Tây Hồ", category: "Dạo chơi & Check-in", address: "Đường Thanh Niên, Tây Hồ", status: "visited", rating: 5, note: "Ngắm hoàng hôn đẹp nhất Hà Nội, kết hợp ăn kem Hồ Tây hoặc bánh tôm.", sourceUrl: "" }
     ];
 
+    // Xử lý Đăng nhập / Đăng xuất Google
+    window.loginWithGoogle = async function() {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        console.error("Auth error:", err);
+        showToast("Lỗi đăng nhập: " + (err.code || err.message));
+      }
+    };
+
+    window.logoutUser = async function() {
+      await signOut(auth);
+      showToast("Đã đăng xuất!");
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubscribePlaces) {
+        unsubscribePlaces();
+        unsubscribePlaces = null;
+      }
+
+      currentUser = user;
+      const loginBtn = document.getElementById("loginBtn");
+      const userControls = document.getElementById("userControls");
+      const authGate = document.getElementById("authGate");
+      const appMain = document.getElementById("appMain");
+
+      if (user) {
+        loginBtn.classList.add("hidden");
+        userControls.classList.remove("hidden");
+        userControls.classList.add("flex");
+        authGate.classList.add("hidden");
+        appMain.classList.remove("hidden");
+
+        document.getElementById("userName").textContent = user.displayName || user.email;
+        document.getElementById("userAvatar").src = user.photoURL || "https://ui-avatars.com/api/?name=" + encodeURIComponent(user.displayName || "U");
+
+        subscribeToUserPlaces(user.uid);
+      } else {
+        loginBtn.classList.remove("hidden");
+        userControls.classList.add("hidden");
+        userControls.classList.remove("flex");
+        authGate.classList.remove("hidden");
+        appMain.classList.add("hidden");
+        setSyncBadge("offline", "Chưa đăng nhập");
+        allPlaces = [];
+      }
+    });
+
+    function subscribeToUserPlaces(uid) {
+      setSyncBadge("syncing", "Đang tải dữ liệu riêng...");
+      const userQuery = query(placesCol, where("userId", "==", uid));
+      const seedFlagKey = `hanoi_seeded_${uid}`;
+
+      unsubscribePlaces = onSnapshot(userQuery, async (snapshot) => {
+        if (snapshot.empty && !localStorage.getItem(seedFlagKey)) {
+          localStorage.setItem(seedFlagKey, "true");
+          setSyncBadge("syncing", "Đang khởi tạo gợi ý...");
+          for (const item of samplePlaces) {
+            await addDoc(placesCol, { ...item, userId: uid, createdAt: serverTimestamp() });
+          }
+          return;
+        }
+
+        allPlaces = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        allPlaces.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        setSyncBadge("ok", "Đã đồng bộ riêng tư");
+        updateStats();
+        window.renderPlaces();
+      }, (error) => {
+        console.error("Firestore error:", error);
+        setSyncBadge("error", "Lỗi quyền truy cập");
+        showToast("Lỗi tải dữ liệu! Kiểm tra lại Firestore Rules và Authorized Domains.");
+      });
+    }
+
+    // Bộ nhận diện Quận/Huyện & Danh mục
     const districtKeywords = [
       { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng buồm", "hàng bạc", "hàng gai", "hàng trống", "tràng tiền", "lý thường kiệt", "hai bà trưng", "nguyễn hữu huân", "tạ hiện", "đinh tiên hoàng", "hồ gươm", "hàng quạt", "hàng bông", "cửa nam"] },
       { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "điện biên phủ", "kim mã", "liễu giai", "đội cấn", "quán thánh", "ngọc hà", "giảng võ", "trúc bạch"] },
@@ -270,7 +386,6 @@
       return "Dạo chơi & Check-in";
     }
 
-    // Hàm trích xuất thông tin từ đường link
     window.extractFromUrl = async function() {
       const urlInput = document.getElementById("sourceUrlInput").value.trim();
       const hint = document.getElementById("extractHint");
@@ -291,7 +406,6 @@
         let extractedDesc = "";
         let extractedAddress = "";
 
-        // Trường hợp 1: Link Google Maps đầy đủ (/maps/place/Ten+Quan/...)
         if (urlInput.includes("google.com/maps/place/")) {
           const match = urlInput.match(/\/maps\/place\/([^\/\@\?]+)/);
           if (match && match[1]) {
@@ -302,7 +416,6 @@
           }
         }
 
-        // Trường hợp 2: Gọi API Microlink để đọc metadata của link rút gọn (maps.app.goo.gl) hoặc bài báo/review
         if (!extractedTitle) {
           const apiUrl = `https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`;
           const res = await fetch(apiUrl);
@@ -314,12 +427,10 @@
           }
         }
 
-        // Làm sạch đuôi tên nền tảng
         extractedTitle = extractedTitle
           .replace(/\s*[-|–]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
           .trim();
 
-        // Tách riêng "Tên quán" và "Địa chỉ cụ thể" khi ngăn cách bởi dấu chấm giữa "·" (định dạng chuẩn của Google Maps)
         if (extractedTitle.includes("·")) {
           const splitTitle = extractedTitle.split("·");
           extractedTitle = splitTitle[0].trim();
@@ -329,7 +440,6 @@
           }
         }
 
-        // Dọn dẹp phần dư thừa ở cuối địa chỉ như ", Việt Nam" hoặc mã bưu chính 6 chữ số
         if (extractedAddress) {
           extractedAddress = extractedAddress
             .replace(/,\s*(Việt Nam|Vietnam)\s*$/i, "")
@@ -341,7 +451,6 @@
         const detectedDist = detectDistrict(combinedText);
         const detectedCat = detectCategory(combinedText);
 
-        // Điền tự động vào các ô
         if (extractedTitle && !extractedTitle.toLowerCase().includes("tiktok - make your day") && !extractedTitle.toLowerCase().includes("log into facebook")) {
           document.getElementById("placeName").value = extractedTitle;
         }
@@ -377,38 +486,19 @@
     function setSyncBadge(state, text) {
       const badge = document.getElementById("syncStatus");
       if (state === "ok") {
-        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${text}`;
       } else if (state === "syncing") {
-        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>${text}`;
+      } else if (state === "offline") {
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span>${text}`;
       } else {
-        badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>${text}`;
       }
     }
-
-    onSnapshot(placesCol, async (snapshot) => {
-      if (snapshot.empty && !isSeeded && !localStorage.getItem("hanoi_seeded_v1")) {
-        isSeeded = true;
-        localStorage.setItem("hanoi_seeded_v1", "true");
-        setSyncBadge("syncing", "Đang tạo dữ liệu mẫu...");
-        for (const item of samplePlaces) {
-          await addDoc(placesCol, { ...item, createdAt: serverTimestamp() });
-        }
-        return;
-      }
-
-      allPlaces = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-      allPlaces.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-      setSyncBadge("ok", "Đã đồng bộ trực tuyến");
-      updateStats();
-      window.renderPlaces();
-    }, (error) => {
-      console.error("Firestore error:", error);
-      setSyncBadge("error", "Lỗi kết nối Database");
-      showToast("Không thể kết nối Firebase. Kiểm tra lại Firestore Rules!");
-    });
 
     function updateStats() {
       document.getElementById("statTotal").textContent = allPlaces.length;
@@ -493,6 +583,7 @@
     };
 
     window.openModal = function() {
+      if (!currentUser) return;
       document.getElementById("placeForm").reset();
       document.getElementById("placeId").value = "";
       document.getElementById("placeSourceUrl").value = "";
@@ -528,6 +619,7 @@
 
     window.handleSavePlace = async function(e) {
       e.preventDefault();
+      if (!currentUser) return;
       const id = document.getElementById("placeId").value;
       const manualUrl = document.getElementById("sourceUrlInput").value.trim();
       const savedUrl = document.getElementById("placeSourceUrl").value.trim() || manualUrl;
@@ -540,7 +632,8 @@
         status: document.getElementById("placeStatus").value,
         rating: Number(document.getElementById("placeRating").value),
         note: document.getElementById("placeNote").value.trim(),
-        sourceUrl: savedUrl
+        sourceUrl: savedUrl,
+        userId: currentUser.uid
       };
 
       setSyncBadge("syncing", "Đang lưu...");
@@ -552,7 +645,7 @@
           showToast("Đã cập nhật địa điểm!");
         } else {
           await addDoc(placesCol, { ...data, createdAt: serverTimestamp() });
-          showToast("Đã lưu địa điểm mới lên đám mây!");
+          showToast("Đã lưu vào danh sách riêng của bạn!");
         }
       } catch (err) {
         console.error(err);
