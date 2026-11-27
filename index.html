@@ -76,7 +76,7 @@
         </button>
 
         <!-- Logged Out Button -->
-        <button id="loginBtn" onclick="loginWithGoogle()" class="bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-2 text-sm cursor-pointer active:scale-95">
+        <button id="loginBtn" onclick="loginWithGoogle()" class="hidden bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-2 text-sm cursor-pointer active:scale-95">
           <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"/></svg>
           <span data-i18n="loginBtn">Đăng nhập Google</span>
         </button>
@@ -105,8 +105,8 @@
     </div>
   </header>
 
-  <!-- Welcome / Login Screen -->
-  <section id="authGate" class="max-w-xl mx-auto px-4 py-14 text-center flex-1 flex flex-col justify-center">
+  <!-- Welcome / Login Screen (Ản mặc định để tránh chớp khi F5) -->
+  <section id="authGate" class="hidden max-w-xl mx-auto px-4 py-14 text-center flex-1 flex flex-col justify-center">
     <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs p-8 sm:p-10 rounded-3xl border border-amber-200/80 dark:border-slate-800 shadow-xl animate-pop">
       <div class="w-20 h-20 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white rounded-3xl flex items-center justify-center text-4xl mx-auto mb-6 shadow-lg shadow-amber-500/25 rotate-3">
         🗺️
@@ -443,7 +443,7 @@
     </div>
   </div>
 
-  <!-- Delete Confirmation Modal (Giao diện xác nhận xóa trực tiếp trên Web) -->
+  <!-- Delete Confirmation Modal -->
   <div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-pop text-center">
       <div class="w-12 h-12 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4">
@@ -483,7 +483,6 @@
 
     /**
      * Hàm kiểm tra an toàn URL (Bảo vệ XSS)
-     * Chỉ cho phép giao thức http://, https:// hoặc ảnh chuỗi data:image/
      */
     function isSafeUrl(urlString) {
       if (!urlString || typeof urlString !== 'string') return false;
@@ -866,7 +865,7 @@
         cardWant: "📌 想去",
         cardPhotosCount: (n) => `🖼️ ${n} 张照片`,
         cardSource: "🔗 原链接",
-        cardShare: "📤 分享",
+        cardShare: "分享",
         cardEdit: "编辑",
         cardDelete: "删除",
         districtGroupHeader: (d, n) => `📍 ${d} (${n})`,
@@ -1520,7 +1519,7 @@
 
       if (currentViewMode === "list") {
         return `
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-3.5 sm:px-5 shadow-xs hover:border-amber-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pop">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-3.5 sm:px-5 shadow-xs hover:border-amber-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-start sm:items-center gap-3.5 min-w-0">
               ${hasPhotos ? `
                 <div onclick="openLightbox('${p.id}', 0)" class="relative w-12 h-12 rounded-2xl overflow-hidden shrink-0 cursor-pointer group shadow-xs">
@@ -1619,7 +1618,7 @@
       ` : "";
 
       return `
-        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-xs card-hover flex flex-col justify-between animate-pop">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-xs card-hover flex flex-col justify-between">
           ${cardCoverHtml}
 
           <div class="p-5 flex-1 flex flex-col justify-between">
@@ -1779,7 +1778,6 @@
       const manualUrl = document.getElementById("sourceUrlInput").value.trim();
       const savedUrl = document.getElementById("placeSourceUrl").value.trim() || manualUrl;
 
-      // Kiểm tra tính an toàn của đường dẫn trước khi lưu
       if (savedUrl && !isSafeUrl(savedUrl)) {
         showToast("⚠️ Đường dẫn nguồn không hợp lệ hoặc không an toàn!");
         return;
@@ -1803,7 +1801,6 @@
         userId: currentUser.uid
       };
 
-      setSyncBadge("syncing", t("syncing"));
       closeModal();
 
       try {
@@ -1821,11 +1818,10 @@
 
     window.toggleStatus = async function(id, currentStatus) {
       const nextStatus = currentStatus === "visited" ? "want" : "visited";
-      setSyncBadge("syncing", t("syncing"));
       await updateDoc(doc(db, "hanoi_places", id), { status: nextStatus });
     };
 
-    // Mở Modal xác nhận xóa
+    // Mở Modal xóa
     window.removePlace = function(id) {
       pendingDeleteId = id;
       const modal = document.getElementById("deleteModal");
@@ -1841,12 +1837,11 @@
       modal.classList.remove("flex");
     };
 
-    // Thực thi lệnh xóa khi bấm "Xóa ngay" trên Modal
+    // Thực thi xóa
     window.executeRemovePlace = async function() {
       if (!pendingDeleteId) return;
       const id = pendingDeleteId;
       closeDeleteModal();
-      setSyncBadge("syncing", t("syncing"));
       try {
         await deleteDoc(doc(db, "hanoi_places", id));
         showToast(t("toastDeleted"));
