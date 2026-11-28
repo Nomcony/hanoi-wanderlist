@@ -45,6 +45,14 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Ép ẩn menu thả xuống mặc định để tránh bị bung giao diện */
+    .custom-select-menu {
+      display: none;
+    }
+    .custom-select-menu.hidden {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="bg-pattern-light text-slate-800 dark:text-slate-100 min-h-screen flex flex-col selection:bg-amber-200 dark:selection:bg-amber-700">
@@ -620,7 +628,7 @@
       return url;
     }
 
-    // --- Synchronized Whitelist & Word Filtering (Option 2 Alignment) ---
+    // --- Synchronized Whitelist & Word Filtering ---
     const TRUSTED_EXTRACT_DOMAINS = [
       'google.com',
       'maps.google.com',
@@ -666,7 +674,7 @@
       return BAD_WORDS_REGEX.test(String(rawInput));
     }
 
-    // --- Engine A: NSFWJS Model (Only blocks explicit Porn/Hentai > 0.85 to avoid blocking portraits/selfies) ---
+    // --- Engine A: NSFWJS Model ---
     let nsfwModelPromise = null;
     function getNsfwModel() {
       if (!nsfwModelPromise) {
@@ -697,7 +705,6 @@
           const g = data[i + 1];
           const b = data[i + 2];
 
-          // Deep dark arterial/venous blood crimson signature (ignores pink/pastel fashion & food)
           if (r >= 85 && r <= 200 && g <= 35 && b <= 35 && r > g * 3.2 && r > b * 3.2) {
             crimsonPixels++;
           }
@@ -710,7 +717,7 @@
       }
     }
 
-    // --- Engine C: Optional Sightengine Cloud AI (True Gore & Violence Detection) ---
+    // --- Engine C: Optional Sightengine Cloud AI ---
     async function checkSightengineCloudSafety(file) {
       if (!SIGHTENGINE_CONFIG.apiUser || !SIGHTENGINE_CONFIG.apiSecret) return true;
       try {
@@ -739,10 +746,8 @@
     }
 
     async function checkImageElementSafety(imgEl, allowFallbackOnModelError = true) {
-      // 1. Offline blood/gore check always runs first
       if (hasExcessiveBloodCluster(imgEl)) return false;
 
-      // 2. AI explicit content check (> 0.85 threshold prevents false positives on male/female portraits)
       try {
         const model = await getNsfwModel();
         const predictions = await model.classify(imgEl);
@@ -1182,7 +1187,7 @@
       return typeof val === "function" ? val(...args) : val;
     }
 
-    // --- Custom Rounded Select Component ---
+    // --- Custom Rounded Select Component (Fix Bung Menu) ---
     function initCustomSelects() {
       document.querySelectorAll("select[data-custom-select]").forEach((sel) => {
         if (sel.dataset.customized === "true") return;
@@ -1202,13 +1207,22 @@
 
         const menu = document.createElement("div");
         menu.className = "custom-select-menu hidden absolute left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-50";
+        menu.style.display = "none";
         wrapper.appendChild(menu);
 
         trigger.addEventListener("click", (e) => {
           e.stopPropagation();
-          const isOpen = !menu.classList.contains("hidden");
-          document.querySelectorAll(".custom-select-menu").forEach((m) => m.classList.add("hidden"));
-          if (!isOpen) menu.classList.remove("hidden");
+          const isHidden = menu.classList.contains("hidden") || menu.style.display === "none";
+          
+          document.querySelectorAll(".custom-select-menu").forEach((m) => {
+            m.classList.add("hidden");
+            m.style.display = "none";
+          });
+
+          if (isHidden) {
+            menu.classList.remove("hidden");
+            menu.style.display = "block";
+          }
         });
       });
       syncCustomSelects();
@@ -1245,6 +1259,7 @@
             sel.selectedIndex = Number(btn.dataset.idx);
             sel.dispatchEvent(new Event("change"));
             menu.classList.add("hidden");
+            menu.style.display = "none";
             syncCustomSelects();
           });
         });
@@ -1252,7 +1267,10 @@
     }
 
     document.addEventListener("click", () => {
-      document.querySelectorAll(".custom-select-menu").forEach((m) => m.classList.add("hidden"));
+      document.querySelectorAll(".custom-select-menu").forEach((m) => {
+        m.classList.add("hidden");
+        m.style.display = "none";
+      });
     });
 
     // --- Language & Theme ---
@@ -1908,7 +1926,6 @@
         return;
       }
 
-      // Clear previous extracted fields to prevent stale data from earlier links
       document.getElementById("placeName").value = "";
       document.getElementById("placeAddress").value = "";
       document.getElementById("placeNote").value = "";
