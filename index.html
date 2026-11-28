@@ -6,6 +6,9 @@
   <title>Hanoi Wanderlist - Bản đồ ăn chơi Hà Nội</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏮</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- AI Content Moderation (Loaded deferred so page boot remains instant) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -121,7 +124,7 @@
     </div>
   </header>
 
-  <!-- Welcome / Login Gate (Hidden by default to prevent flash on reload) -->
+  <!-- Welcome / Login Gate -->
   <section id="authGate" class="hidden max-w-xl mx-auto px-4 py-14 text-center flex-1 flex-col justify-center">
     <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs p-8 sm:p-10 rounded-3xl border border-amber-200/70 dark:border-slate-800 shadow-xl">
       <div class="w-20 h-20 mx-auto mb-5 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white rounded-3xl flex items-center justify-center text-4xl shadow-lg">
@@ -212,7 +215,7 @@
       </div>
     </div>
 
-    <!-- SECTION 1: Decoupled Full-Width Category Bar (Wraps cleanly so Nightlife & Bar is never clipped) -->
+    <!-- SECTION 1: Decoupled Full-Width Category Bar -->
     <section aria-label="Phân loại địa điểm" class="mb-4">
       <div class="flex items-center justify-between mb-2">
         <span data-i18n="categorySectionLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -339,7 +342,6 @@
   <!-- Add / Edit Place Modal -->
   <div id="placeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-40 overflow-y-auto">
     <div class="relative bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-8">
-      <!-- Close button placed cleanly at top-3 right-3 -->
       <button type="button" onclick="closeModal()" aria-label="Close"
         class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 flex items-center justify-center text-sm cursor-pointer">
         ✕
@@ -416,13 +418,14 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
-        <!-- Multi-Photo Manager Section -->
+        <!-- Multi-Photo Manager Section (AI Moderated) -->
         <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <span>🖼️</span>
               <span id="photoGalleryTitle">Bộ sưu tập ảnh</span>
               <span class="text-slate-400">(<span id="photoCountLabel">0</span>)</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">🛡️ AI Safe</span>
             </label>
             <label id="uploadPhotoLabel" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer transition">
               <span id="uploadPhotoBtnText" data-i18n="uploadPhotosBtn">+ Chọn nhiều ảnh từ máy</span>
@@ -430,18 +433,9 @@
             </label>
           </div>
 
-          <div class="flex gap-2">
-            <input id="photoUrlInput" type="url" placeholder="Hoặc dán đường link ảnh (https://...)"
-              class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            <button type="button" onclick="addPhotoByUrl()" data-i18n="addPhotoUrlBtn"
-              class="px-3 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold hover:bg-slate-700 cursor-pointer whitespace-nowrap">
-              Thêm Link
-            </button>
-          </div>
-
           <div id="modalPhotoPreview" class="grid grid-cols-4 gap-2 pt-1"></div>
           <p data-i18n="photoHint" class="text-[10px] text-slate-400">
-            Ảnh tự động tối ưu định dạng WebP siêu nhẹ để tải nhanh trên cả mạng di động 4G.
+            Mọi ảnh tải lên đều được AI kiểm duyệt an toàn trước khi tối ưu WebP siêu nhẹ.
           </p>
         </div>
 
@@ -570,7 +564,6 @@
     };
 
     // Optional Free Cloudinary Image CDN (25 GB/month free, no credit card)
-    // Leave empty to use built-in WebP Base64 compression, or fill in your Cloud Name & Unsigned Upload Preset
     const CLOUDINARY_CONFIG = {
       cloudName: "",
       uploadPreset: ""
@@ -579,7 +572,6 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
-    // Persistent Local Cache reduces Firestore read quota usage on reload by 80-90%
     const db = initializeFirestore(app, { localCache: persistentLocalCache() });
     const placesCol = collection(db, "hanoi_places");
 
@@ -614,13 +606,130 @@
       }[m]));
     }
 
-    // Automatically transforms Cloudinary URLs into responsive WebP/AVIF CDN variants while preserving Base64 & external URLs
     function getOptimizedImageUrl(url, width = 600) {
       if (!url || typeof url !== "string") return "";
       if (url.includes("res.cloudinary.com/") && url.includes("/upload/") && !url.includes("/upload/w_")) {
         return url.replace("/upload/", `/upload/w_${width},q_auto,f_auto/`);
       }
       return url;
+    }
+
+    // --- 4-Layer Content Safety Gatekeeper (Adult + Gambling + AI Image Scanner) ---
+    function normalizeTextForFilter(str) {
+      if (!str) return "";
+      return String(str)
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/[^a-z0-9.+]+/g, " ")
+        .trim();
+    }
+
+    // Layer 1A: High-risk TLDs exclusively or predominantly used for adult/cam sites
+    const BLOCKED_TLDS = [".xxx", ".porn", ".sex", ".adult", ".cam", ".cams", ".sexy"];
+
+    // Layer 1B: Major Vietnamese & Foreign Adult / Gambling / Betting networks
+    const BLOCKED_BRAND_FRAGMENTS = [
+      // Foreign & VN Adult Networks
+      "pornhub", "xvideos", "xnxx", "xhamster", "redtube", "youporn", "tube8",
+      "brazzers", "bangbros", "realitykings", "naughtyamerica", "onlyfans", "fansly",
+      "manyvids", "chaturbate", "stripchat", "bongacams", "livejasmin", "myfreecams",
+      "camsoda", "spankbang", "eporner", "hqporner", "beeg", "tnaflix", "drtuber",
+      "rule34", "nhentai", "hanime", "hentaihaven", "heovl", "vlxx", "sextop",
+      "thiendia", "javhd", "missav", "supjav", "jable", "avgle",
+      // Gambling / Betting / Online Casino Networks
+      "kubet", "fb88", "w88", "m88", "188bet", "fun88", "789bet", "hi88", "jun88",
+      "new88", "shbet", "mb66", "f8bet", "8xbet", "sin88", "qh88", "mu88", "ae888",
+      "vn88", "bk8", "dafabet", "sbobet", "cmd368", "saba sports", "go88", "sunwin",
+      "rikvip", "hitclub", "iwinclub", "789club", "yo88", "manclub", "zowin", "taixiu"
+    ];
+
+    // Layer 2: Word-boundary safe phrases (Prevents false positives on "Ca phe 88", "Pho Cam", "Cam Kitchen")
+    const BLOCKED_PHRASES = [
+      // Adult EN/VI
+      "porn", "xxx", "hentai", "nsfw", "18+", "jav", "erotic", "fetish", "bdsm",
+      "milf", "escort", "webcam sex", "live cam", "live sex", "free porn", "sex cam",
+      "khieu dam", "kich duc", "sieu dam", "lam tinh", "thu dam", "phim sex",
+      "web sex", "clip nong", "anh nong", "lo hang", "gai goi", "chich nhau", "dit nhau",
+      // Gambling EN/VI
+      "ca do", "ca cuoc", "nha cai", "soi keo", "keo bong da", "keo nha cai",
+      "ty le keo", "tai xiu", "no hu", "ban ca doi thuong", "xoc dia", "lo de",
+      "danh bai doi thuong", "casino truc tuyen", "casino online", "sportsbook",
+      "gambling", "slot game", "betting"
+    ];
+
+    function isBlockedContent(rawInput) {
+      if (!rawInput) return false;
+      const lowerRaw = String(rawInput).toLowerCase();
+
+      // Check sensitive TLDs on URLs
+      try {
+        if (/^https?:\/\//i.test(lowerRaw.trim())) {
+          const hostname = new URL(lowerRaw.trim()).hostname;
+          if (BLOCKED_TLDS.some((tld) => hostname.endsWith(tld))) return true;
+        }
+      } catch {
+        // Ignore URL parse errors for plain text inputs
+      }
+
+      // Check known adult/gambling brand strings
+      if (BLOCKED_BRAND_FRAGMENTS.some((brand) => lowerRaw.includes(brand))) return true;
+
+      // Check word-boundary normalized phrases
+      const normalized = ` ${normalizeTextForFilter(rawInput)} `;
+      return BLOCKED_PHRASES.some((phrase) => normalized.includes(` ${phrase} `));
+    }
+
+    // Layer 3: AI Pixel Scanner (NSFWJS with Fail-Closed policy)
+    let nsfwModelPromise = null;
+    function getNsfwModel() {
+      if (!nsfwModelPromise) {
+        if (!window.nsfwjs) {
+          return Promise.reject(new Error("AI Moderation library not loaded"));
+        }
+        nsfwModelPromise = window.nsfwjs.load();
+      }
+      return nsfwModelPromise;
+    }
+
+    async function checkImageElementSafety(imgEl) {
+      const model = await getNsfwModel();
+      const predictions = await model.classify(imgEl);
+      const scores = Object.fromEntries(predictions.map((p) => [p.className, p.probability]));
+      const isSensitive =
+        (scores.Porn || 0) > 0.25 ||
+        (scores.Hentai || 0) > 0.25 ||
+        (scores.Sexy || 0) > 0.50;
+      return !isSensitive;
+    }
+
+    async function checkImageFileSafety(file) {
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.src = objectUrl;
+        await img.decode();
+        return await checkImageElementSafety(img);
+      } catch (err) {
+        console.error("Local image moderation blocked (Fail-Closed):", err);
+        return false;
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    async function checkExternalImageSafety(url) {
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.src = url;
+        await img.decode();
+        return await checkImageElementSafety(img);
+      } catch (err) {
+        console.warn("External cover blocked by CORS/AI check (Fail-Closed):", err);
+        return false;
+      }
     }
 
     // --- i18n Dictionary (VI / EN / ZH) ---
@@ -698,6 +807,7 @@
         extractBotWall: "Link mạng xã hội chặn đọc tự động — đã lưu link gốc & gợi ý tên từ URL.",
         extractFallback: "API trích xuất bận/hết lượt — đã bóc tách tên từ đường dẫn, bạn bổ sung thêm nhé.",
         extractInvalidUrl: "Vui lòng dán đường link hợp lệ (http:// hoặc https://).",
+        extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung (18+ / cá độ) nên đã bị chặn.",
         fieldName: "Tên địa điểm *",
         namePlaceholder: "VD: Cà phê Giảng, Cháo Sườn Bà Lợi Còng...",
         fieldDistrict: "Quận / Huyện",
@@ -706,10 +816,10 @@
         addressPlaceholder: "VD: 39 Hàng Điếu, Hoàn Kiếm",
         photoGalleryTitle: "Bộ sưu tập ảnh",
         uploadPhotosBtn: "+ Chọn nhiều ảnh từ máy",
-        uploadingPhotosBtn: "Đang tối ưu ảnh...",
-        photoUrlPlaceholder: "Hoặc dán đường link ảnh (https://...)",
-        addPhotoUrlBtn: "Thêm Link",
-        photoHint: "Ảnh tự động tối ưu định dạng WebP siêu nhẹ để tải nhanh trên cả mạng di động 4G.",
+        uploadingPhotosBtn: "Đang kiểm duyệt & tối ưu...",
+        photoBlockedToast: (n) => `Đã chặn ${n} ảnh không đạt tiêu chuẩn an toàn nội dung.`,
+        contentBlockedToast: "Nội dung hoặc liên kết chứa từ khóa không phù hợp (18+ / cá độ), không thể lưu.",
+        photoHint: "Mọi ảnh tải lên đều được AI kiểm duyệt an toàn trước khi tối ưu WebP siêu nhẹ.",
         coverBadge: "Ảnh bìa",
         setCoverBtn: "Làm bìa",
         fieldStatus: "Trạng thái",
@@ -824,6 +934,7 @@
         extractBotWall: "Social link blocked auto-read — saved original URL & parsed name from slug.",
         extractFallback: "Extractor API busy/rate-limited — parsed name from URL slug.",
         extractInvalidUrl: "Please paste a valid URL (http:// or https://).",
+        extractBlocked: "Blocked: Link violates content safety policy (adult / gambling).",
         fieldName: "Place Name *",
         namePlaceholder: "e.g. Giang Cafe, Bun Cha Hang Quat...",
         fieldDistrict: "District",
@@ -832,10 +943,10 @@
         addressPlaceholder: "e.g. 39 Hang Dieu, Hoan Kiem",
         photoGalleryTitle: "Photo Gallery",
         uploadPhotosBtn: "+ Upload Photos",
-        uploadingPhotosBtn: "Optimizing photos...",
-        photoUrlPlaceholder: "Or paste an image URL (https://...)",
-        addPhotoUrlBtn: "Add URL",
-        photoHint: "Photos are automatically optimized to WebP for fast loading on mobile networks.",
+        uploadingPhotosBtn: "Scanning & optimizing...",
+        photoBlockedToast: (n) => `Blocked ${n} image(s) due to content safety policy.`,
+        contentBlockedToast: "Blocked: Text or URL contains prohibited adult/gambling content.",
+        photoHint: "All uploaded photos are AI-scanned for safety before WebP optimization.",
         coverBadge: "Cover",
         setCoverBtn: "Set cover",
         fieldStatus: "Status",
@@ -950,6 +1061,7 @@
         extractBotWall: "社交平台限制自动抓取 — 已保存原链接并从网址提取名称。",
         extractFallback: "提取接口繁忙/限流 — 已从网址提取名称，请补充详情。",
         extractInvalidUrl: "请输入有效的网址（http:// 或 https://）。",
+        extractBlocked: "该链接包含成人或赌博违规内容，已被系统拦截。",
         fieldName: "地点名称 *",
         namePlaceholder: "例如：Giang 鸡蛋咖啡、三十六行街烤肉米线...",
         fieldDistrict: "所属郡 / 县",
@@ -958,10 +1070,10 @@
         addressPlaceholder: "例如：还剑郡行吊街39号",
         photoGalleryTitle: "地点相册",
         uploadPhotosBtn: "+ 从本地选择多张照片",
-        uploadingPhotosBtn: "正在优化图片...",
-        photoUrlPlaceholder: "或粘贴图片链接 (https://...)",
-        addPhotoUrlBtn: "添加链接",
-        photoHint: "照片自动优化为轻量级 WebP 格式，确保在移动网络下也能快速加载。",
+        uploadingPhotosBtn: "正在安全审核与优化...",
+        photoBlockedToast: (n) => `已拦截 ${n} 张不符合安全规范的图片。`,
+        contentBlockedToast: "内容或链接包含成人/赌博违规信息，无法保存。",
+        photoHint: "所有上传图片均经过 AI 安全审核并自动优化为轻量 WebP 格式。",
         coverBadge: "封面",
         setCoverBtn: "设为封面",
         fieldStatus: "打卡状态",
@@ -1105,7 +1217,6 @@
       document.getElementById("searchInput").placeholder = t("searchPlaceholder");
       document.getElementById("placeName").placeholder = t("namePlaceholder");
       document.getElementById("placeAddress").placeholder = t("addressPlaceholder");
-      document.getElementById("photoUrlInput").placeholder = t("photoUrlPlaceholder");
       document.getElementById("placeNote").placeholder = t("notePlaceholder");
       document.getElementById("photoGalleryTitle").textContent = t("photoGalleryTitle");
 
@@ -1161,7 +1272,6 @@
       if (currentUser) window.renderPlaces();
     }
 
-    // Dark Mode Init
     if (localStorage.getItem("hanoi_theme") === "dark") {
       document.documentElement.classList.add("dark");
       document.getElementById("themeIcon").textContent = "☀️";
@@ -1177,31 +1287,26 @@
     const categoryThemes = {
       "Cà phê & Trà": {
         banner: "from-amber-500 via-yellow-600 to-orange-700",
-        badge: "bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700/40",
         emoji: "☕",
         bgDecor: "☕"
       },
       "Ẩm thực": {
         banner: "from-orange-500 via-rose-500 to-red-600",
-        badge: "bg-orange-50 dark:bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-700/40",
         emoji: "🍜",
         bgDecor: "🥢"
       },
       "Di tích & Bảo tàng": {
         banner: "from-indigo-600 via-blue-600 to-cyan-700",
-        badge: "bg-indigo-50 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-700/40",
         emoji: "🏛️",
         bgDecor: "🏯"
       },
       "Dạo chơi & Check-in": {
         banner: "from-emerald-500 via-teal-600 to-cyan-700",
-        badge: "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/40",
         emoji: "🌿",
         bgDecor: "📸"
       },
       "Nightlife & Bar": {
         banner: "from-purple-600 via-fuchsia-600 to-pink-600",
-        badge: "bg-purple-50 dark:bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-700/40",
         emoji: "🍸",
         bgDecor: "✨"
       }
@@ -1258,7 +1363,7 @@
       }
     ];
 
-    // --- Hybrid Image Pipeline: Cloudinary Direct Upload OR WebP Base64 Fallback ---
+    // --- Hybrid Image Pipeline: AI Safety Check -> Cloudinary OR WebP Base64 ---
     function isCloudinaryEnabled() {
       return Boolean(CLOUDINARY_CONFIG.cloudName && CLOUDINARY_CONFIG.uploadPreset);
     }
@@ -1342,8 +1447,18 @@
       btnTextEl.textContent = t("uploadingPhotosBtn");
 
       const filesToProcess = files.slice(0, remainingSlots);
+      let blockedCount = 0;
+
       for (const file of filesToProcess) {
         try {
+          // 1. Run AI safety scan BEFORE compressing or uploading
+          const isSafe = await checkImageFileSafety(file);
+          if (!isSafe) {
+            blockedCount++;
+            continue;
+          }
+
+          // 2. Store only verified safe photos
           const resultUrl = useCloud
             ? await uploadToCloudinary(file)
             : await compressImageFile(file);
@@ -1355,22 +1470,13 @@
         }
       }
 
+      if (blockedCount > 0) {
+        showToast(t("photoBlockedToast", blockedCount), "error");
+      }
+
       fileInputEl.disabled = false;
       btnTextEl.textContent = t("uploadPhotosBtn");
       event.target.value = "";
-    };
-
-    window.addPhotoByUrl = function() {
-      const input = document.getElementById("photoUrlInput");
-      const url = input.value.trim();
-      if (!url) return;
-      if (!/^https?:\/\//i.test(url)) {
-        showToast(t("extractInvalidUrl"), "error");
-        return;
-      }
-      modalPhotos.push(url);
-      input.value = "";
-      renderModalPhotoPreview();
     };
 
     window.removeModalPhoto = function(index) {
@@ -1661,7 +1767,7 @@
       await updateDoc(doc(db, "hanoi_places", id), { favorite: !currentFav });
     };
 
-    // --- Hardened URL Extractor (Timeout + Bot-wall Filter + Slug Fallback) ---
+    // --- Hardened URL Extractor (Blocks Adult/Gambling URLs, Page Metadata & Unsafe Covers) ---
     const districtKeywords = [
       { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng"] },
       { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch"] },
@@ -1745,6 +1851,15 @@
         return;
       }
 
+      // Gate 1: Reject adult/gambling domains, TLDs & URL slugs BEFORE fetching or parsing
+      if (isBlockedContent(urlInput)) {
+        document.getElementById("sourceUrlInput").value = "";
+        document.getElementById("placeSourceUrl").value = "";
+        setExtractStatus(t("extractBlocked"), "error");
+        showToast(t("extractBlocked"), "error");
+        return;
+      }
+
       document.getElementById("placeSourceUrl").value = urlInput;
       btn.disabled = true;
       btn.textContent = t("extractingBtn");
@@ -1817,6 +1932,18 @@
       }
 
       const combinedText = `${extractedTitle} ${extractedDesc} ${extractedAddress}`;
+
+      // Gate 2: Reject disguised domains whose fetched page title/description contains adult/gambling content
+      if (isBlockedContent(combinedText)) {
+        document.getElementById("sourceUrlInput").value = "";
+        document.getElementById("placeSourceUrl").value = "";
+        setExtractStatus(t("extractBlocked"), "error");
+        showToast(t("extractBlocked"), "error");
+        btn.disabled = false;
+        btn.textContent = t("extractBtn");
+        return;
+      }
+
       const detectedDist = detectDistrict(combinedText);
       const detectedCat = detectCategory(combinedText);
 
@@ -1831,9 +1958,13 @@
         document.getElementById("placeNote").value = extractedDesc.slice(0, 260);
       }
 
+      // Gate 3: AI scan extracted cover image (Fail-Closed if blocked by CORS or flagged as NSFW)
       if (extractedImage && !modalPhotos.includes(extractedImage)) {
-        modalPhotos.unshift(extractedImage);
-        renderModalPhotoPreview();
+        const isCoverSafe = await checkExternalImageSafety(extractedImage);
+        if (isCoverSafe) {
+          modalPhotos.unshift(extractedImage);
+          renderModalPhotoPreview();
+        }
       }
 
       if (hitBotWall) {
@@ -1848,7 +1979,7 @@
       btn.textContent = t("extractBtn");
     };
 
-    // --- Render Cards (Lazy-loaded optimized images, XSS hardened) ---
+    // --- Render Cards ---
     function buildCardHtml(p) {
       const isVisited = p.status === "visited";
       const theme = categoryThemes[p.category] || categoryThemes["Dạo chơi & Check-in"];
@@ -1856,7 +1987,7 @@
       const timeLabel = t("timeNames")[p.bestTime] || p.bestTime || t("timeNames")["Cả ngày"];
       const stars = "⭐".repeat(Math.min(5, Math.max(1, Number(p.rating) || 5)));
       const mapQuery = encodeURIComponent(`${p.name} ${p.address || p.district} Hà Nội`);
-      const safeSourceUrl = isSafeUrl(p.sourceUrl) ? p.sourceUrl : null;
+      const safeSourceUrl = isSafeUrl(p.sourceUrl) && !isBlockedContent(p.sourceUrl) ? p.sourceUrl : null;
       const photos = Array.isArray(p.images) ? p.images.filter(isSafeUrl) : [];
       const hasPhotos = photos.length > 0;
 
@@ -2136,6 +2267,12 @@
         images: safeImages,
         userId: currentUser.uid
       };
+
+      // Gate 4: Final pre-save check across all text fields & sourceUrl
+      if (isBlockedContent(`${data.name} ${data.address} ${data.note} ${data.sourceUrl}`)) {
+        showToast(t("contentBlockedToast"), "error");
+        return;
+      }
 
       const MAX_SAFE_BYTES = 900 * 1024;
       const payloadSize = getPayloadSizeBytes(data);
