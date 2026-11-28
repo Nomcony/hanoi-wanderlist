@@ -1844,9 +1844,9 @@
 
     // --- Hardened URL Extractor ---
     const districtKeywords = [
-      { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng"] },
-      { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch"] },
-      { name: "Tây Hồ", keys: ["tây hồ", "tay ho", "hồ tây", "thanh niên", "quảng an", "xuân diệu", "tô ngọc vân", "nhật chiêu", "trích sài", "thụy khuê", "âu cơ"] },
+      { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng", "hàng bông", "hàng gai", "ngõ trạm", "nguyễn thái học"] },
+      { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch", "vạn bảo", "vạn phúc"] },
+      { name: "Tây Hồ", keys: ["tây hồ", "tay ho", "hồ tây", "thanh niên", "quảng an", "xuân diệu", "tô ngọc vân", "nhật chiêu", "trích sài", "thụy khuê", "âu cơ", "đặng thai mai"] },
       { name: "Đống Đa", keys: ["đống đa", "dong da", "xã đàn", "ô chợ dừa", "tôn đức thắng", "chùa láng", "thái hà", "tây sơn", "khâm thiên", "cát linh", "giảng võ", "yên lãng"] },
       { name: "Hai Bà Trưng", keys: ["hai bà trưng", "hai ba trung", "bà triệu", "phố huế", "bùi thị xuân", "triệu việt vương", "bạch mai", "minh khai", "lò đúc", "trần khát chân", "tạ quang bửu"] },
       { name: "Cầu Giấy", keys: ["cầu giấy", "cau giay", "xuân thủy", "trần thái tông", "trung hòa", "dịch vọng", "nghĩa tân", "tô hiệu", "hoàng quốc việt", "nguyễn phong sắc", "duy tân"] },
@@ -1858,6 +1858,19 @@
       { name: "Hoàng Mai", keys: ["hoàng mai", "hoang mai", "linh đàm", "định công", "giải phóng", "tân mai", "vĩnh hưng", "yên sở"] }
     ];
 
+    function cleanAndDecodeText(str) {
+      if (!str) return "";
+      try {
+        let decoded = decodeURIComponent(str.replace(/\+/g, " "));
+        if (decoded.includes("%")) {
+          try { decoded = decodeURIComponent(decoded.replace(/\+/g, " ")); } catch(e){}
+        }
+        return decoded.trim();
+      } catch (e) {
+        return str.replace(/\+/g, " ").trim();
+      }
+    }
+
     function detectDistrict(text) {
       const lower = text.toLowerCase();
       for (const d of districtKeywords) {
@@ -1868,10 +1881,10 @@
 
     function detectCategory(text) {
       const lower = text.toLowerCase();
-      if (/(cà phê|cafe|coffee|trà sữa|trà chanh|matcha|tiệm bánh|bakery|roastery|tea|latte)/.test(lower)) return "Cà phê & Trà";
-      if (/(cháo|phở|bún|miến|mì|bánh mì|bánh cuốn|bánh đa|lẩu|nướng|cơm|xôi|chả|ốc|chè|kem|quán ăn|nhà hàng|ẩm thực|restaurant|eatery|food)/.test(lower)) return "Ẩm thực";
-      if (/(bảo tàng|di tích|chùa|đền|hoàng thành|văn miếu|nhà tù|lăng|triển lãm|museum|temple|pagoda)/.test(lower)) return "Di tích & Bảo tàng";
-      if (/(bar|pub|club|cocktail|beer|bia|speakeasy|nightlife|lounge)/.test(lower)) return "Nightlife & Bar";
+      if (/(cà phê|cafe|coffee|trà sữa|trà chanh|matcha|tiệm bánh|bakery|roastery|tea|latte|bánh ngọt|sinh tố|nước ép)/.test(lower)) return "Cà phê & Trà";
+      if (/(bánh|gà|cháo|phở|bún|miến|mì|bánh mì|bánh cuốn|bánh đa|lẩu|nướng|cơm|xôi|chả|ốc|chè|kem|quán ăn|nhà hàng|ẩm thực|restaurant|eatery|food|polo|pizza|burger|ăn vặt|xiên|nem|thịt|hải sản)/.test(lower)) return "Ẩm thực";
+      if (/(bảo tàng|di tích|chùa|đền|hoàng thành|văn miếu|nhà tù|lăng|triển lãm|museum|temple|pagoda|di sản)/.test(lower)) return "Di tích & Bảo tàng";
+      if (/(bar|pub|club|cocktail|beer|bia|speakeasy|nightlife|lounge|rượu)/.test(lower)) return "Nightlife & Bar";
       return "Dạo chơi & Check-in";
     }
 
@@ -1895,11 +1908,11 @@
         }
 
         const q = u.searchParams.get("q") || u.searchParams.get("query");
-        if (q) return decodeURIComponent(q).replace(/\+/g, " ").trim();
+        if (q) return cleanAndDecodeText(q);
         const segments = u.pathname.split("/").filter(Boolean);
         const lastSlug = segments[segments.length - 1] || "";
-        const cleaned = decodeURIComponent(lastSlug)
-          .replace(/[-_+]+/g, " ")
+        const cleaned = cleanAndDecodeText(lastSlug)
+          .replace(/[-_]+/g, " ")
           .replace(/\.\w+$/, "")
           .trim();
           
@@ -1986,61 +1999,86 @@
       if (urlInput.includes("google.com/maps/place/")) {
         const match = urlInput.match(/\/maps\/place\/([^\/\?]+)/);
         if (match && match[1]) {
-          const rawPlace = decodeURIComponent(match[1].replace(/\+/g, " "));
-          const parts = rawPlace.split(",");
-          extractedTitle = parts[0].trim();
-          if (parts.length > 1) extractedAddress = parts.slice(1).join(", ").trim();
+          const rawPlace = cleanAndDecodeText(match[1]);
+          const parts = rawPlace.split(",").map(s => s.trim());
+          extractedTitle = parts[0];
+          if (parts.length > 1) {
+            extractedAddress = parts.slice(1).join(", ");
+          }
         }
       }
 
-      // 3. Gọi Microlink API nếu chưa lấy được tiêu đề
-      if (!extractedTitle) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        try {
-          const apiUrl = `https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`;
-          const res = await fetch(apiUrl, { signal: controller.signal });
-          const json = await res.json();
-          if (json.status === "success" && json.data) {
-            const rawTitle = (json.data.title || "")
-              .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
-              .trim();
-            if (isJunkBotTitle(rawTitle)) {
-              hitBotWall = true;
+      // 3. Gọi Microlink API nếu chưa có đủ thông tin
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const apiUrl = `https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`;
+        const res = await fetch(apiUrl, { signal: controller.signal });
+        const json = await res.json();
+        if (json.status === "success" && json.data) {
+          let rawTitle = json.data.title || "";
+          rawTitle = cleanAndDecodeText(rawTitle);
+          rawTitle = rawTitle
+            .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
+            .trim();
+
+          if (isJunkBotTitle(rawTitle)) {
+            hitBotWall = true;
+          } else if (rawTitle) {
+            if (rawTitle.includes(" - ")) {
+              const tParts = rawTitle.split(" - ");
+              extractedTitle = tParts[0].trim();
+              if (!extractedAddress && tParts.length > 1) {
+                extractedAddress = tParts.slice(1).join(" - ").trim();
+              }
+            } else if (rawTitle.includes(" · ")) {
+              const tParts = rawTitle.split(" · ");
+              extractedTitle = tParts[0].trim();
+              if (!extractedAddress && tParts.length > 1) {
+                extractedAddress = tParts.slice(1).join(" · ").trim();
+              }
             } else {
               extractedTitle = rawTitle;
-              extractedDesc = json.data.description || "";
-              if (json.data.image?.url && isSafeUrl(json.data.image.url) && !json.data.image.url.includes("google_maps_logo")) {
-                extractedImage = json.data.image.url;
-              }
             }
-          } else {
-            apiFailed = true;
+
+            extractedDesc = cleanAndDecodeText(json.data.description || "");
+            if (json.data.image?.url && isSafeUrl(json.data.image.url) && !json.data.image.url.includes("google_maps_logo")) {
+              extractedImage = json.data.image.url;
+            }
           }
-        } catch (err) {
-          console.warn("Metadata extract warning:", err);
+        } else {
           apiFailed = true;
-        } finally {
-          clearTimeout(timer);
+        }
+      } catch (err) {
+        console.warn("Metadata extract warning:", err);
+        apiFailed = true;
+      } finally {
+        clearTimeout(timer);
+      }
+
+      // 4. Tìm địa chỉ trong mô tả nếu extractedAddress còn trống
+      if (!extractedAddress && extractedDesc) {
+        const addrMatch = extractedDesc.match(/(\d+[\w\s\/,-]+(?:Phố|Đường|Ngõ|Ngách|Hàng|Phường|Quận|Hà Nội)[\w\s/,-]*)/i);
+        if (addrMatch) {
+          extractedAddress = addrMatch[0].trim();
+        } else if (extractedDesc.length < 150 && !isJunkBotTitle(extractedDesc)) {
+          extractedAddress = extractedDesc.trim();
         }
       }
 
-      if (extractedTitle.includes("·")) {
-        const splitTitle = extractedTitle.split("·");
-        extractedTitle = splitTitle[0].trim();
-        const addrPart = splitTitle.slice(1).join(", ").trim();
-        if (addrPart && !extractedAddress) extractedAddress = addrPart;
-      }
-
+      // 5. Làm sạch dữ liệu địa chỉ
       if (extractedAddress) {
-        extractedAddress = extractedAddress
+        extractedAddress = cleanAndDecodeText(extractedAddress)
           .replace(/,?\s*(Việt Nam|Vietnam)\s*$/i, "")
           .replace(/,?\s*\d{5,6}\s*$/, "")
           .trim();
       }
 
-      if (!extractedTitle) {
-        extractedTitle = extractFallbackNameFromUrl(urlInput);
+      // 6. Làm sạch tên địa điểm
+      if (extractedTitle) {
+        extractedTitle = cleanAndDecodeText(extractedTitle);
+      } else {
+        extractedTitle = cleanAndDecodeText(extractFallbackNameFromUrl(urlInput));
       }
 
       const combinedText = `${extractedTitle} ${extractedDesc} ${extractedAddress}`;
@@ -2066,7 +2104,7 @@
       document.getElementById("placeCategory").value = detectedCat;
       syncCustomSelects();
 
-      if (extractedDesc && !isJunkBotTitle(extractedDesc)) {
+      if (extractedDesc && !isJunkBotTitle(extractedDesc) && extractedDesc !== extractedAddress) {
         document.getElementById("placeNote").value = extractedDesc.slice(0, 260);
       }
 
