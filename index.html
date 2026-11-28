@@ -6,8 +6,8 @@
   <title>Hanoi Wanderlist - Bản đồ ăn chơi Hà Nội</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏮</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- AI Content Moderation (Loaded deferred so page boot remains instant) -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <!-- Compatible TFJS 3.21.0 + NSFWJS 2.4.2 pair -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js"></script>
   <script>
     tailwind.config = {
@@ -355,7 +355,7 @@
       <!-- URL Extractor Box -->
       <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 dark:from-amber-950/40 dark:to-slate-800/80 border border-amber-200/80 dark:border-amber-800/40 rounded-2xl p-3.5 mb-4">
         <label data-i18n="extractLabel" class="block text-xs font-bold text-amber-950 dark:text-amber-300 mb-1.5">
-          ✨ Dán Link để tự động điền thông tin & ảnh bìa (Google Maps, review...)
+          ✨ Dán Link để tự động điền thông tin & ảnh bìa (Google Maps, Foody, TikTok...)
         </label>
         <div class="flex gap-2">
           <input id="sourceUrlInput" type="url" placeholder="https://maps.app.goo.gl/..."
@@ -418,14 +418,14 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
-        <!-- Multi-Photo Manager Section (AI Moderated) -->
+        <!-- Multi-Photo Manager Section (AI + Gore Moderated) -->
         <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <span>🖼️</span>
               <span id="photoGalleryTitle">Bộ sưu tập ảnh</span>
               <span class="text-slate-400">(<span id="photoCountLabel">0</span>)</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">🛡️ AI Safe</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">🛡️ AI + Gore Safe</span>
             </label>
             <label id="uploadPhotoLabel" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer transition">
               <span id="uploadPhotoBtnText" data-i18n="uploadPhotosBtn">+ Chọn nhiều ảnh từ máy</span>
@@ -435,7 +435,7 @@
 
           <div id="modalPhotoPreview" class="grid grid-cols-4 gap-2 pt-1"></div>
           <p data-i18n="photoHint" class="text-[10px] text-slate-400">
-            Mọi ảnh tải lên đều được AI kiểm duyệt an toàn trước khi tối ưu WebP siêu nhẹ.
+            Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP siêu nhẹ.
           </p>
         </div>
 
@@ -569,6 +569,12 @@
       uploadPreset: ""
     };
 
+    // Optional Sightengine Cloud AI (Free 2,000 ops/month for true 99% Gore/Violence detection)
+    const SIGHTENGINE_CONFIG = {
+      apiUser: "",
+      apiSecret: ""
+    };
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
@@ -614,7 +620,7 @@
       return url;
     }
 
-    // --- 4-Layer Content Safety Gatekeeper (Adult + Gambling + AI Image Scanner) ---
+    // --- Multi-Layer Content Safety Gatekeeper ---
     function normalizeTextForFilter(str) {
       if (!str) return "";
       return String(str)
@@ -626,44 +632,67 @@
         .trim();
     }
 
-    // Layer 1A: High-risk TLDs exclusively or predominantly used for adult/cam sites
+    const TRUSTED_EXTRACT_DOMAINS = [
+      "google.com", "google.com.vn", "goo.gl", "maps.app.goo.gl",
+      "foody.vn", "shopeefood.vn", "now.vn",
+      "tripadvisor.com", "tripadvisor.com.vn",
+      "tiktok.com", "facebook.com", "fb.watch", "instagram.com", "threads.net",
+      "youtube.com", "youtu.be",
+      "klook.com", "traveloka.com", "vinpearl.com", "mia.vn",
+      "vnexpress.net", "kenh14.vn", "dantri.com.vn", "thanhnien.vn",
+      "tuoitre.vn", "vietnamnet.vn", "hanoimoi.vn"
+    ];
+
+    function isTrustedExtractDomain(rawUrl) {
+      try {
+        const hostname = new URL(rawUrl.trim()).hostname.toLowerCase();
+        return TRUSTED_EXTRACT_DOMAINS.some((domain) => hostname === domain || hostname.endsWith("." + domain));
+      } catch {
+        return false;
+      }
+    }
+
     const BLOCKED_TLDS = [".xxx", ".porn", ".sex", ".adult", ".cam", ".cams", ".sexy"];
 
-    // Layer 1B: Major Vietnamese & Foreign Adult / Gambling / Betting networks
     const BLOCKED_BRAND_FRAGMENTS = [
-      // Foreign & VN Adult Networks
       "pornhub", "xvideos", "xnxx", "xhamster", "redtube", "youporn", "tube8",
       "brazzers", "bangbros", "realitykings", "naughtyamerica", "onlyfans", "fansly",
       "manyvids", "chaturbate", "stripchat", "bongacams", "livejasmin", "myfreecams",
       "camsoda", "spankbang", "eporner", "hqporner", "beeg", "tnaflix", "drtuber",
-      "rule34", "nhentai", "hanime", "hentaihaven", "heovl", "vlxx", "sextop",
+      "rule34", "nhentai", "hanime", "hentaihaven", "hentaivn", "heovl", "vlxx", "sextop",
       "thiendia", "javhd", "missav", "supjav", "jable", "avgle",
-      // Gambling / Betting / Online Casino Networks
+      "viet69", "gaigu", "checkerviet", "rphang", "lauxanh", "phe18", "xemsex",
       "kubet", "fb88", "w88", "m88", "188bet", "fun88", "789bet", "hi88", "jun88",
       "new88", "shbet", "mb66", "f8bet", "8xbet", "sin88", "qh88", "mu88", "ae888",
       "vn88", "bk8", "dafabet", "sbobet", "cmd368", "saba sports", "go88", "sunwin",
-      "rikvip", "hitclub", "iwinclub", "789club", "yo88", "manclub", "zowin", "taixiu"
+      "rikvip", "hitclub", "iwinclub", "789club", "yo88", "manclub", "zowin", "taixiu",
+      "bestgore", "kaotic", "theync", "liveleak", "crazyshit", "documentingreality",
+      "goregrish", "seegore", "watchpeopledie"
     ];
 
-    // Layer 2: Word-boundary safe phrases (Prevents false positives on "Ca phe 88", "Pho Cam", "Cam Kitchen")
-    const BLOCKED_PHRASES = [
-      // Adult EN/VI
+    const BLOCKED_NORMALIZED_PHRASES = [
       "porn", "xxx", "hentai", "nsfw", "18+", "jav", "erotic", "fetish", "bdsm",
       "milf", "escort", "webcam sex", "live cam", "live sex", "free porn", "sex cam",
-      "khieu dam", "kich duc", "sieu dam", "lam tinh", "thu dam", "phim sex",
-      "web sex", "clip nong", "anh nong", "lo hang", "gai goi", "chich nhau", "dit nhau",
-      // Gambling EN/VI
+      "chich", "xuat tinh", "thu dam", "lam tinh", "hiep dam", "loan luan",
+      "khieu dam", "kich duc", "sieu dam", "phim sex", "web sex",
+      "clip nong", "anh nong", "lo hang", "gai goi",
       "ca do", "ca cuoc", "nha cai", "soi keo", "keo bong da", "keo nha cai",
       "ty le keo", "tai xiu", "no hu", "ban ca doi thuong", "xoc dia", "lo de",
       "danh bai doi thuong", "casino truc tuyen", "casino online", "sportsbook",
-      "gambling", "slot game", "betting"
+      "gambling", "slot game", "betting",
+      "gore", "beheading", "decapitation", "dismember", "mutilation", "snuff",
+      "mau me", "kinh di", "chem giet", "xac chet", "tai nan giao thong",
+      "tu tu", "cat co", "dam chem", "giet nguoi", "tra tan", "kinh hoang"
+    ];
+
+    const BLOCKED_DIACRITIC_WORDS = [
+      "lồn", "cặc", "địt", "buồi", "dái"
     ];
 
     function isBlockedContent(rawInput) {
       if (!rawInput) return false;
       const lowerRaw = String(rawInput).toLowerCase();
 
-      // Check sensitive TLDs on URLs
       try {
         if (/^https?:\/\//i.test(lowerRaw.trim())) {
           const hostname = new URL(lowerRaw.trim()).hostname;
@@ -673,15 +702,16 @@
         // Ignore URL parse errors for plain text inputs
       }
 
-      // Check known adult/gambling brand strings
       if (BLOCKED_BRAND_FRAGMENTS.some((brand) => lowerRaw.includes(brand))) return true;
 
-      // Check word-boundary normalized phrases
+      const diacriticTokens = lowerRaw.replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/);
+      if (BLOCKED_DIACRITIC_WORDS.some((w) => diacriticTokens.includes(w))) return true;
+
       const normalized = ` ${normalizeTextForFilter(rawInput)} `;
-      return BLOCKED_PHRASES.some((phrase) => normalized.includes(` ${phrase} `));
+      return BLOCKED_NORMALIZED_PHRASES.some((phrase) => normalized.includes(` ${phrase} `));
     }
 
-    // Layer 3: AI Pixel Scanner (NSFWJS with Fail-Closed policy)
+    // --- Engine A: NSFWJS Model (Only blocks explicit Porn/Hentai > 0.85 to avoid blocking portraits/selfies) ---
     let nsfwModelPromise = null;
     function getNsfwModel() {
       if (!nsfwModelPromise) {
@@ -693,26 +723,97 @@
       return nsfwModelPromise;
     }
 
-    async function checkImageElementSafety(imgEl) {
-      const model = await getNsfwModel();
-      const predictions = await model.classify(imgEl);
-      const scores = Object.fromEntries(predictions.map((p) => [p.className, p.probability]));
-      const isSensitive =
-        (scores.Porn || 0) > 0.25 ||
-        (scores.Hentai || 0) > 0.25 ||
-        (scores.Sexy || 0) > 0.50;
-      return !isSensitive;
+    // --- Engine B: Offline Blood / Gore Pixel Cluster Scanner ---
+    function hasExcessiveBloodCluster(imgEl) {
+      try {
+        const sampleSize = 128;
+        const canvas = document.createElement("canvas");
+        canvas.width = sampleSize;
+        canvas.height = sampleSize;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(imgEl, 0, 0, sampleSize, sampleSize);
+
+        const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
+        const totalPixels = sampleSize * sampleSize;
+        let crimsonPixels = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          // Deep dark arterial/venous blood crimson signature (ignores pink/pastel fashion & food)
+          if (r >= 85 && r <= 200 && g <= 35 && b <= 35 && r > g * 3.2 && r > b * 3.2) {
+            crimsonPixels++;
+          }
+        }
+
+        return (crimsonPixels / totalPixels) > 0.38;
+      } catch (err) {
+        console.warn("Pixel gore check skipped:", err);
+        return false;
+      }
+    }
+
+    // --- Engine C: Optional Sightengine Cloud AI (True Gore & Violence Detection) ---
+    async function checkSightengineCloudSafety(file) {
+      if (!SIGHTENGINE_CONFIG.apiUser || !SIGHTENGINE_CONFIG.apiSecret) return true;
+      try {
+        const formData = new FormData();
+        formData.append("media", file);
+        formData.append("models", "nudity-2.1,gore-2.0,violence");
+        formData.append("api_user", SIGHTENGINE_CONFIG.apiUser);
+        formData.append("api_secret", SIGHTENGINE_CONFIG.apiSecret);
+
+        const res = await fetch("https://api.sightengine.com/1.0/check.json", {
+          method: "POST",
+          body: formData
+        });
+        if (!res.ok) return true;
+        const result = await res.json();
+        if (result.status !== "success") return true;
+
+        const goreProb = result.gore?.prob || 0;
+        const violenceProb = result.violence?.prob || 0;
+        const nudityRaw = result.nudity?.sexual_activity || result.nudity?.erotica || 0;
+        return goreProb < 0.45 && violenceProb < 0.55 && nudityRaw < 0.55;
+      } catch (err) {
+        console.warn("Sightengine cloud check unavailable, falling back to local check:", err);
+        return true;
+      }
+    }
+
+    async function checkImageElementSafety(imgEl, allowFallbackOnModelError = true) {
+      // 1. Offline blood/gore check always runs first
+      if (hasExcessiveBloodCluster(imgEl)) return false;
+
+      // 2. AI explicit content check (> 0.85 threshold prevents false positives on male/female portraits)
+      try {
+        const model = await getNsfwModel();
+        const predictions = await model.classify(imgEl);
+        const scores = Object.fromEntries(predictions.map((p) => [p.className, p.probability]));
+        const isExplicit = (scores.Porn || 0) > 0.85 || (scores.Hentai || 0) > 0.85;
+        return !isExplicit;
+      } catch (err) {
+        console.warn("NSFWJS model unavailable, relying on offline safety filters:", err);
+        return allowFallbackOnModelError;
+      }
     }
 
     async function checkImageFileSafety(file) {
+      if (file?.name && isBlockedContent(file.name)) {
+        return false;
+      }
       const objectUrl = URL.createObjectURL(file);
       try {
         const img = new Image();
         img.src = objectUrl;
         await img.decode();
-        return await checkImageElementSafety(img);
+        const localSafe = await checkImageElementSafety(img, true);
+        if (!localSafe) return false;
+        return await checkSightengineCloudSafety(file);
       } catch (err) {
-        console.error("Local image moderation blocked (Fail-Closed):", err);
+        console.error("Image decode error:", err);
         return false;
       } finally {
         URL.revokeObjectURL(objectUrl);
@@ -725,9 +826,9 @@
         img.crossOrigin = "anonymous";
         img.src = url;
         await img.decode();
-        return await checkImageElementSafety(img);
+        return await checkImageElementSafety(img, false);
       } catch (err) {
-        console.warn("External cover blocked by CORS/AI check (Fail-Closed):", err);
+        console.warn("External cover blocked by CORS/AI check:", err);
         return false;
       }
     }
@@ -799,15 +900,16 @@
         clearFilters: "Xóa toàn bộ bộ lọc",
         modalAddTitle: "Thêm địa điểm mới",
         modalEditTitle: "Chỉnh sửa địa điểm",
-        extractLabel: "✨ Dán Link để tự động điền thông tin & ảnh bìa (Google Maps, review...)",
+        extractLabel: "✨ Dán Link để tự động điền thông tin & ảnh bìa (Google Maps, Foody, TikTok...)",
         extractBtn: "Trích xuất",
         extractingBtn: "Đang đọc...",
         extractHintDefault: "Tự động tách tên quán, địa chỉ, quận/huyện & phân loại danh mục",
         extractSuccess: "Đã tách thông tin thành công! Kiểm tra lại trước khi lưu.",
         extractBotWall: "Link mạng xã hội chặn đọc tự động — đã lưu link gốc & gợi ý tên từ URL.",
         extractFallback: "API trích xuất bận/hết lượt — đã bóc tách tên từ đường dẫn, bạn bổ sung thêm nhé.",
+        extractUntrustedDomain: "Tên miền lạ không nằm trong danh sách tự động cào nội dung — đã lưu link gốc, mời bạn tự nhập tên quán.",
         extractInvalidUrl: "Vui lòng dán đường link hợp lệ (http:// hoặc https://).",
-        extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung (18+ / cá độ) nên đã bị chặn.",
+        extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung (18+ / cá độ / bạo lực) nên đã bị chặn.",
         fieldName: "Tên địa điểm *",
         namePlaceholder: "VD: Cà phê Giảng, Cháo Sườn Bà Lợi Còng...",
         fieldDistrict: "Quận / Huyện",
@@ -817,9 +919,9 @@
         photoGalleryTitle: "Bộ sưu tập ảnh",
         uploadPhotosBtn: "+ Chọn nhiều ảnh từ máy",
         uploadingPhotosBtn: "Đang kiểm duyệt & tối ưu...",
-        photoBlockedToast: (n) => `Đã chặn ${n} ảnh không đạt tiêu chuẩn an toàn nội dung.`,
-        contentBlockedToast: "Nội dung hoặc liên kết chứa từ khóa không phù hợp (18+ / cá độ), không thể lưu.",
-        photoHint: "Mọi ảnh tải lên đều được AI kiểm duyệt an toàn trước khi tối ưu WebP siêu nhẹ.",
+        photoBlockedToast: (n) => `Đã chặn ${n} ảnh vi phạm tiêu chuẩn an toàn (18+ hoặc máu me/kinh dị).`,
+        contentBlockedToast: "Nội dung hoặc liên kết chứa từ khóa không phù hợp (18+ / cá độ / máu me), không thể lưu.",
+        photoHint: "Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP siêu nhẹ.",
         coverBadge: "Ảnh bìa",
         setCoverBtn: "Làm bìa",
         fieldStatus: "Trạng thái",
@@ -857,7 +959,7 @@
         toastUpdated: "Đã cập nhật địa điểm!",
         toastDeleted: "Đã xóa địa điểm!",
         errPayloadTooLarge: (mb) => `Dung lượng dữ liệu (${mb} MB) vượt ngưỡng an toàn 900 KB. Hãy xóa bớt 1-2 ảnh tải lên!`,
-        errPermission: "Phiên đăng nhập hết hạn hoặc không có quyền ghi dữ liệu.",
+        errPermission: "Dữ liệu vi phạm bộ lọc nội dung hoặc không có quyền ghi vào hệ thống.",
         errDocLimit: "Dữ liệu vượt quá giới hạn 1 MB của hệ thống. Hãy giảm số lượng ảnh.",
         errNetwork: "Lưu thất bại do lỗi mạng. Vui lòng thử lại."
       },
@@ -926,15 +1028,16 @@
         clearFilters: "Clear all filters",
         modalAddTitle: "Add New Place",
         modalEditTitle: "Edit Place",
-        extractLabel: "✨ Paste link to auto-fill info & cover photo (Google Maps, reviews...)",
+        extractLabel: "✨ Paste link to auto-fill info & cover photo (Google Maps, Foody, TikTok...)",
         extractBtn: "Extract",
         extractingBtn: "Reading...",
         extractHintDefault: "Auto-detects name, address, district & category",
         extractSuccess: "Extracted info successfully! Please review before saving.",
         extractBotWall: "Social link blocked auto-read — saved original URL & parsed name from slug.",
         extractFallback: "Extractor API busy/rate-limited — parsed name from URL slug.",
+        extractUntrustedDomain: "Unverified domain skipped for auto-scraping — saved original link, please type the place name.",
         extractInvalidUrl: "Please paste a valid URL (http:// or https://).",
-        extractBlocked: "Blocked: Link violates content safety policy (adult / gambling).",
+        extractBlocked: "Blocked: Link violates content safety policy (adult / gambling / gore).",
         fieldName: "Place Name *",
         namePlaceholder: "e.g. Giang Cafe, Bun Cha Hang Quat...",
         fieldDistrict: "District",
@@ -944,9 +1047,9 @@
         photoGalleryTitle: "Photo Gallery",
         uploadPhotosBtn: "+ Upload Photos",
         uploadingPhotosBtn: "Scanning & optimizing...",
-        photoBlockedToast: (n) => `Blocked ${n} image(s) due to content safety policy.`,
-        contentBlockedToast: "Blocked: Text or URL contains prohibited adult/gambling content.",
-        photoHint: "All uploaded photos are AI-scanned for safety before WebP optimization.",
+        photoBlockedToast: (n) => `Blocked ${n} image(s) due to adult or gore/violence policy.`,
+        contentBlockedToast: "Blocked: Text or URL contains prohibited adult/gambling/gore content.",
+        photoHint: "All uploaded photos are scanned for adult & gore content before WebP optimization.",
         coverBadge: "Cover",
         setCoverBtn: "Set cover",
         fieldStatus: "Status",
@@ -984,7 +1087,7 @@
         toastUpdated: "Place updated!",
         toastDeleted: "Place deleted!",
         errPayloadTooLarge: (mb) => `Total size (${mb} MB) exceeds the 900 KB safety limit. Remove 1-2 uploaded photos!`,
-        errPermission: "Session expired or insufficient write permissions.",
+        errPermission: "Invalid content or insufficient write permissions.",
         errDocLimit: "Data exceeds the 1 MB document limit. Please reduce uploaded photos.",
         errNetwork: "Save failed due to network error. Please try again."
       },
@@ -1053,15 +1156,16 @@
         clearFilters: "清除所有筛选",
         modalAddTitle: "添加新地点",
         modalEditTitle: "编辑地点信息",
-        extractLabel: "✨ 粘贴链接自动填充信息与封面（Google地图、攻略链接等）",
+        extractLabel: "✨ 粘贴链接自动填充信息与封面（Google地图、Foody、TikTok等）",
         extractBtn: "提取信息",
         extractingBtn: "读取中...",
         extractHintDefault: "自动识别店名、地址、所属郡区及分类",
         extractSuccess: "提取成功！保存前请核对信息。",
         extractBotWall: "社交平台限制自动抓取 — 已保存原链接并从网址提取名称。",
         extractFallback: "提取接口繁忙/限流 — 已从网址提取名称，请补充详情。",
+        extractUntrustedDomain: "非白名单域名已跳过自动抓取 — 已保存原链接，请手动输入地点名称。",
         extractInvalidUrl: "请输入有效的网址（http:// 或 https://）。",
-        extractBlocked: "该链接包含成人或赌博违规内容，已被系统拦截。",
+        extractBlocked: "该链接包含成人、赌博或血腥暴力违规内容，已被系统拦截。",
         fieldName: "地点名称 *",
         namePlaceholder: "例如：Giang 鸡蛋咖啡、三十六行街烤肉米线...",
         fieldDistrict: "所属郡 / 县",
@@ -1071,9 +1175,9 @@
         photoGalleryTitle: "地点相册",
         uploadPhotosBtn: "+ 从本地选择多张照片",
         uploadingPhotosBtn: "正在安全审核与优化...",
-        photoBlockedToast: (n) => `已拦截 ${n} 张不符合安全规范的图片。`,
-        contentBlockedToast: "内容或链接包含成人/赌博违规信息，无法保存。",
-        photoHint: "所有上传图片均经过 AI 安全审核并自动优化为轻量 WebP 格式。",
+        photoBlockedToast: (n) => `已拦截 ${n} 张不符合安全规范（成人或血腥暴力）的图片。`,
+        contentBlockedToast: "内容或链接包含成人/赌博/血腥违规信息，无法保存。",
+        photoHint: "所有上传图片均经过成人及血腥暴力安全审核并自动优化为轻量 WebP 格式。",
         coverBadge: "封面",
         setCoverBtn: "设为封面",
         fieldStatus: "打卡状态",
@@ -1111,7 +1215,7 @@
         toastUpdated: "地点信息已更新！",
         toastDeleted: "已删除该地点！",
         errPayloadTooLarge: (mb) => `总数据量 (${mb} MB) 超过 900 KB 安全阈值，请删除 1-2 张本地上传图片！`,
-        errPermission: "登录已过期或无写入权限。",
+        errPermission: "内容不合规或无写入权限。",
         errDocLimit: "数据超过系统 1 MB 限制，请减少上传图片数量。",
         errNetwork: "网络异常导致保存失败，请重试。"
       }
@@ -1363,7 +1467,7 @@
       }
     ];
 
-    // --- Hybrid Image Pipeline: AI Safety Check -> Cloudinary OR WebP Base64 ---
+    // --- Hybrid Image Pipeline: AI + Gore Safety Check -> Cloudinary OR WebP Base64 ---
     function isCloudinaryEnabled() {
       return Boolean(CLOUDINARY_CONFIG.cloudName && CLOUDINARY_CONFIG.uploadPreset);
     }
@@ -1451,14 +1555,12 @@
 
       for (const file of filesToProcess) {
         try {
-          // 1. Run AI safety scan BEFORE compressing or uploading
           const isSafe = await checkImageFileSafety(file);
           if (!isSafe) {
             blockedCount++;
             continue;
           }
 
-          // 2. Store only verified safe photos
           const resultUrl = useCloud
             ? await uploadToCloudinary(file)
             : await compressImageFile(file);
@@ -1767,7 +1869,7 @@
       await updateDoc(doc(db, "hanoi_places", id), { favorite: !currentFav });
     };
 
-    // --- Hardened URL Extractor (Blocks Adult/Gambling URLs, Page Metadata & Unsafe Covers) ---
+    // --- Hardened URL Extractor ---
     const districtKeywords = [
       { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng"] },
       { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch"] },
@@ -1851,12 +1953,22 @@
         return;
       }
 
-      // Gate 1: Reject adult/gambling domains, TLDs & URL slugs BEFORE fetching or parsing
+      // Clear previous extracted fields to prevent stale data from earlier links
+      document.getElementById("placeName").value = "";
+      document.getElementById("placeAddress").value = "";
+      document.getElementById("placeNote").value = "";
+
       if (isBlockedContent(urlInput)) {
         document.getElementById("sourceUrlInput").value = "";
         document.getElementById("placeSourceUrl").value = "";
         setExtractStatus(t("extractBlocked"), "error");
         showToast(t("extractBlocked"), "error");
+        return;
+      }
+
+      if (!isTrustedExtractDomain(urlInput)) {
+        document.getElementById("placeSourceUrl").value = urlInput;
+        setExtractStatus(t("extractUntrustedDomain"), "info");
         return;
       }
 
@@ -1933,10 +2045,11 @@
 
       const combinedText = `${extractedTitle} ${extractedDesc} ${extractedAddress}`;
 
-      // Gate 2: Reject disguised domains whose fetched page title/description contains adult/gambling content
       if (isBlockedContent(combinedText)) {
         document.getElementById("sourceUrlInput").value = "";
         document.getElementById("placeSourceUrl").value = "";
+        document.getElementById("placeName").value = "";
+        document.getElementById("placeNote").value = "";
         setExtractStatus(t("extractBlocked"), "error");
         showToast(t("extractBlocked"), "error");
         btn.disabled = false;
@@ -1953,12 +2066,10 @@
       document.getElementById("placeCategory").value = detectedCat;
       syncCustomSelects();
 
-      const currentNote = document.getElementById("placeNote").value.trim();
-      if (extractedDesc && !currentNote && !isJunkBotTitle(extractedDesc)) {
+      if (extractedDesc && !isJunkBotTitle(extractedDesc)) {
         document.getElementById("placeNote").value = extractedDesc.slice(0, 260);
       }
 
-      // Gate 3: AI scan extracted cover image (Fail-Closed if blocked by CORS or flagged as NSFW)
       if (extractedImage && !modalPhotos.includes(extractedImage)) {
         const isCoverSafe = await checkExternalImageSafety(extractedImage);
         if (isCoverSafe) {
@@ -2268,7 +2379,6 @@
         userId: currentUser.uid
       };
 
-      // Gate 4: Final pre-save check across all text fields & sourceUrl
       if (isBlockedContent(`${data.name} ${data.address} ${data.note} ${data.sourceUrl}`)) {
         showToast(t("contentBlockedToast"), "error");
         return;
