@@ -120,19 +120,7 @@
     /* Main Container */
     .container { max-width: 1240px; margin: 0 auto; padding: 20px; }
 
-    /* Boot Loader (Prevents Login Flash on Reload) */
-    .boot-loader {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 80px 20px; color: var(--text-muted); gap: 12px; font-size: 14px;
-    }
-    .spinner {
-      width: 32px; height: 32px; border-radius: 50%;
-      border: 3px solid var(--border); border-top-color: var(--primary);
-      animation: spin 0.75s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* Auth Gate Banner (Hidden by default until Firebase confirms signed-out) */
+    /* Auth Gate Banner (Hidden by default; shown immediately only when signed out) */
     .auth-banner {
       display: none;
       background: var(--surface); border: 1px solid var(--border);
@@ -452,20 +440,14 @@
 
   <!-- Main Content -->
   <main class="container">
-    <!-- Initial Auth Session Check Loader (No Login Screen Flash) -->
-    <div class="boot-loader" id="authBootLoader">
-      <div class="spinner"></div>
-      <span data-i18n="loadingSession">Đang đồng bộ phiên đăng nhập...</span>
-    </div>
-
-    <!-- Auth Gate (Only shown when explicitly signed out) -->
+    <!-- Auth Gate (Shown immediately only when no cached/active user) -->
     <section class="auth-banner" id="authGate">
       <h2 data-i18n="welcomeTitle">Chào mừng đến với Hanoi Wanderlist</h2>
       <p data-i18n="welcomeDesc">Đăng nhập bằng tài khoản Google để đồng bộ danh sách quán ăn, cà phê và góc check-in Hà Nội của riêng bạn.</p>
       <button class="btn btn-primary" id="gateLoginBtn" data-i18n="loginGoogle">Đăng nhập Google</button>
     </section>
 
-    <!-- App Dashboard (Hidden until logged in) -->
+    <!-- App Dashboard -->
     <div id="appContent" style="display: none;">
       <!-- Stats & District Heatmap -->
       <section class="dashboard-grid">
@@ -713,6 +695,8 @@
     const MAX_PHOTOS = 6;
     const MAX_PAYLOAD_BYTES = 900 * 1024;
     const COLLECTION_NAME = "hanoi_places";
+    const CACHE_USER_KEY = "hw_cached_user_v1";
+    const CACHE_PLACES_KEY = "hw_cached_places_v1";
 
     const DISTRICTS = [
       "Ba Đình", "Hoàn Kiếm", "Đống Đa", "Hai Bà Trưng",
@@ -721,18 +705,18 @@
     ];
 
     const DISTRICT_ALIASES = [
-      { district: "Hoàn Kiếm", patterns: [/hoàn kiếm/i, /hoan\s*kiem/i, /phố cổ/i, /pho\s*co/i, /hồ gươm/i, /ho\s*guom/i, /hàng điếu/i, /hàng mã/i, /hàng buồm/i, /tạ hiện/i, /tràng tiền/i, /lý thường kiệt/i, /hai bà trưng,\s*hoàn kiếm/i] },
-      { district: "Ba Đình", patterns: [/ba đình/i, /ba\s*dinh/i, /hoàng diệu/i, /phan đình phùng/i, /điện biên phủ/i, /kim mã/i, /liễu giai/i, /đội cấn/i, /quán thánh/i, /giảng võ/i, /trúc bạch/i] },
-      { district: "Đống Đa", patterns: [/đống đa/i, /dong\s*da/i, /chùa láng/i, /xã đàn/i, /tôn đức thắng/i, /nguyễn lương bằng/i, /tây sơn/i, /thái hà/i, /huỳnh thúc kháng/i, /khâm thiên/i, /ô chợ dừa/i] },
-      { district: "Hai Bà Trưng", patterns: [/hai bà trưng/i, /hai\s*ba\s*trung/i, /bà triệu/i, /phố huế/i, /bạch mai/i, /minh khai/i, /times city/i, /lê thanh nghị/i, /trần khát chân/i, /triệu việt vương/i, /bùi thị xuân/i] },
-      { district: "Cầu Giấy", patterns: [/cầu giấy/i, /cau\s*giay/i, /xuân thủy/i, /trần duy hưng/i, /trung hòa/i, /dịch vọng/i, /nghĩa tân/i, /tô hiệu/i, /hoàng quốc việt/i, /duy tân/i] },
-      { district: "Tây Hồ", patterns: [/tây hồ/i, /tay\s*ho/i, /hồ tây/i, /ho\s*tay/i, /trích sài/i, /thanh niên/i, /quảng an/i, /xuân diệu/i, /tô ngọc vân/i, /nhật tân/i, /lạc long quân/i, /thụy khuê/i, /lotte west lake/i] },
-      { district: "Thanh Xuân", patterns: [/thanh xuân/i, /thanh\s*xuan/i, /nguyễn trãi/i, /royal city/i, /lê văn lương/i, /nhân chính/i, /khương trung/i, /vũ trọng phụng/i] },
-      { district: "Hoàng Mai", patterns: [/hoàng mai/i, /hoang\s*mai/i, /linh đàm/i, /định công/i, /giải phóng/i, /tân mai/i, /kim đồng/i, /tam trinh/i] },
-      { district: "Long Biên", patterns: [/long biên/i, /long\s*bien/i, /aeon.*long biên/i, /ngọc lâm/i, /nguyễn văn cừ/i, /việt hưng/i, /gia lâm/i] },
-      { district: "Hà Đông", patterns: [/hà đông/i, /ha\s*dong/i, /văn quán/i, /mỗ lao/i, /tố hữu/i, /quang trung,\s*hà đông/i, /aeon.*hà đông/i] },
-      { district: "Nam Từ Liêm", patterns: [/nam từ liêm/i, /nam\s*tu\s*liem/i, /mỹ đình/i, /my\s*dinh/i, /mễ trì/i, /keangnam/i, /the manor/i, /smart city/i] },
-      { district: "Bắc Từ Liêm", patterns: [/bắc từ liêm/i, /bac\s*tu\s*liem/i, /cổ nhuế/i, /phạm văn đồng/i, /ngoại giao đoàn/i, /tây tựu/i] }
+      { district: "Hoàn Kiếm", patterns: [/hoàn kiếm/i, /hoan\s*kiem/i, /phố cổ/i, /pho\s*co/i, /hồ gươm/i, /ho\s*guom/i, /hàng điếu/i, /hàng mã/i, /hàng buồm/i, /hàng bồ/i, /hàng bông/i, /hàng gai/i, /hàng đào/i, /tạ hiện/i, /tràng tiền/i, /lý thường kiệt/i, /hai bà trưng,\s*hoàn kiếm/i, /phùng hưng/i, /cửa đông/i, /cửa nam/i, /đồng xuân/i] },
+      { district: "Ba Đình", patterns: [/ba đình/i, /ba\s*dinh/i, /hoàng diệu/i, /phan đình phùng/i, /điện biên phủ/i, /kim mã/i, /liễu giai/i, /đội cấn/i, /quán thánh/i, /giảng võ/i, /trúc bạch/i, /ngọc hà/i, /đào tấn/i, /văn cao/i] },
+      { district: "Đống Đa", patterns: [/đống đa/i, /dong\s*da/i, /chùa láng/i, /xã đàn/i, /tôn đức thắng/i, /nguyễn lương bằng/i, /tây sơn/i, /thái hà/i, /huỳnh thúc kháng/i, /khâm thiên/i, /ô chợ dừa/i, /đặng văn ngữ/i, /phạm ngọc thạch/i] },
+      { district: "Hai Bà Trưng", patterns: [/hai bà trưng/i, /hai\s*ba\s*trung/i, /bà triệu/i, /phố huế/i, /bạch mai/i, /minh khai/i, /times city/i, /lê thanh nghị/i, /trần khát chân/i, /triệu việt vương/i, /bùi thị xuân/i, /lò đúc/i, /thanh nhàn/i] },
+      { district: "Cầu Giấy", patterns: [/cầu giấy/i, /cau\s*giay/i, /xuân thủy/i, /trần duy hưng/i, /trung hòa/i, /dịch vọng/i, /nghĩa tân/i, /tô hiệu/i, /hoàng quốc việt/i, /duy tân/i, /vũ phạm hàm/i, /trung kính/i] },
+      { district: "Tây Hồ", patterns: [/tây hồ/i, /tay\s*ho/i, /hồ tây/i, /ho\s*tay/i, /trích sài/i, /thanh niên/i, /quảng an/i, /xuân diệu/i, /tô ngọc vân/i, /nhật tân/i, /lạc long quân/i, /thụy khuê/i, /lotte west lake/i, /âu cơ/i] },
+      { district: "Thanh Xuân", patterns: [/thanh xuân/i, /thanh\s*xuan/i, /nguyễn trãi/i, /royal city/i, /lê văn lương/i, /nhân chính/i, /khương trung/i, /vũ trọng phụng/i, /ngụy như kon tum/i] },
+      { district: "Hoàng Mai", patterns: [/hoàng mai/i, /hoang\s*mai/i, /linh đàm/i, /định công/i, /giải phóng/i, /tân mai/i, /kim đồng/i, /tam trinh/i, /trương định/i] },
+      { district: "Long Biên", patterns: [/long biên/i, /long\s*bien/i, /aeon.*long biên/i, /ngọc lâm/i, /nguyễn văn cừ/i, /việt hưng/i, /gia lâm/i, /bồ đề/i] },
+      { district: "Hà Đông", patterns: [/hà đông/i, /ha\s*dong/i, /văn quán/i, /mỗ lao/i, /tố hữu/i, /quang trung,\s*hà đông/i, /aeon.*hà đông/i, /nguyễn khuyến/i] },
+      { district: "Nam Từ Liêm", patterns: [/nam từ liêm/i, /nam\s*tu\s*liem/i, /mỹ đình/i, /my\s*dinh/i, /mễ trì/i, /keangnam/i, /the manor/i, /smart city/i, /hàm nghi/i] },
+      { district: "Bắc Từ Liêm", patterns: [/bắc từ liêm/i, /bac\s*tu\s*liem/i, /cổ nhuế/i, /phạm văn đồng/i, /ngoại giao đoàn/i, /tây tựu/i, /đức thắng/i] }
     ];
 
     const CATEGORIES = [
@@ -749,6 +733,7 @@
       /^facebook$/i,
       /^threads$/i,
       /^google\s*maps$/i,
+      /^google$/i,
       /before you continue/i,
       /just a moment/i,
       /attention required/i,
@@ -769,7 +754,6 @@
         addBtn: "Thêm địa điểm",
         loginGoogle: "Đăng nhập Google",
         logout: "Đăng xuất",
-        loadingSession: "Đang đồng bộ phiên đăng nhập...",
         welcomeTitle: "Chào mừng đến với Hanoi Wanderlist",
         welcomeDesc: "Đăng nhập bằng tài khoản Google để đồng bộ danh sách quán ăn, cà phê và góc check-in Hà Nội của riêng bạn.",
         overview: "Tổng quan",
@@ -824,9 +808,9 @@
         confirmDeleteMsg: "Bạn có chắc chắn muốn xóa địa điểm này không?",
         emptyList: "Chưa có địa điểm nào phù hợp bộ lọc hiện tại.",
         randomEmpty: "Không có địa điểm phù hợp để quay!",
-        extracting: "Đang phân tích và bóc tách dữ liệu từ liên kết...",
+        extracting: "Đang giải mã liên kết & bóc tách thông tin...",
         extractFilledPrefix: "Đã tự động điền: ",
-        extractPartial: "Chỉ trích xuất được một phần thông tin. Bạn kiểm tra và bổ sung thêm nhé!",
+        extractPartial: "Chỉ lấy được một phần dữ liệu. Bạn kiểm tra và bổ sung thêm nhé!",
         extractGarbage: "Nền tảng chặn tự động lấy dữ liệu (trả về trang đăng nhập). Vui lòng nhập tay thông tin.",
         extractFail: "Không thể tự trích xuất từ link này. Bạn hãy nhập tên địa điểm thủ công.",
         invalidUrl: "URL không hợp lệ (chỉ hỗ trợ http:// hoặc https://).",
@@ -851,7 +835,6 @@
         addBtn: "Add place",
         loginGoogle: "Sign in with Google",
         logout: "Sign out",
-        loadingSession: "Restoring sign-in session...",
         welcomeTitle: "Welcome to Hanoi Wanderlist",
         welcomeDesc: "Sign in with Google to sync your personal list of Hanoi eateries, cafes, and photo spots.",
         overview: "Overview",
@@ -906,7 +889,7 @@
         confirmDeleteMsg: "Are you sure you want to delete this place?",
         emptyList: "No places match your current filters.",
         randomEmpty: "No matching places available to pick!",
-        extracting: "Analyzing and extracting fields from URL...",
+        extracting: "Resolving redirect & extracting fields...",
         extractFilledPrefix: "Auto-filled: ",
         extractPartial: "Partially extracted from URL. Please review and complete remaining fields.",
         extractGarbage: "Platform blocked auto-extraction (login wall). Please enter details manually.",
@@ -933,7 +916,6 @@
         addBtn: "添加地点",
         loginGoogle: "使用 Google 登录",
         logout: "退出登录",
-        loadingSession: "正在同步登录状态...",
         welcomeTitle: "欢迎使用 Hanoi Wanderlist",
         welcomeDesc: "使用 Google 账号登录，同步您的专属河内美食、咖啡馆和打卡地清单。",
         overview: "总览",
@@ -988,7 +970,7 @@
         confirmDeleteMsg: "确定要删除这个地点吗？",
         emptyList: "没有符合当前筛选条件的地点。",
         randomEmpty: "没有可供抽取的地点！",
-        extracting: "正在解析并提取链接信息...",
+        extracting: "正在解析跳转并提取链接信息...",
         extractFilledPrefix: "已自动填充：",
         extractPartial: "仅提取到部分信息，请检查并补充其余字段。",
         extractGarbage: "平台拦截了自动抓取（返回登录页）。请手动输入信息。",
@@ -1012,11 +994,10 @@
     };
 
     // =========================================================================
-    // STATE
+    // STATE & INSTANT LOCAL CACHE BOOTSTRAP (ZERO FLICKER / ZERO SPINNER)
     // =========================================================================
     let currentLang = localStorage.getItem("hw_lang") || "vi";
     let currentUser = null;
-    let authResolved = false;
     let unsubscribePlaces = null;
     let places = [];
     let selectedCategory = "all";
@@ -1026,6 +1007,80 @@
     let lightboxImages = [];
     let lightboxIndex = 0;
     let pendingConfirmAction = null;
+
+    function loadCachedSession() {
+      try {
+        const rawUser = localStorage.getItem(CACHE_USER_KEY);
+        if (!rawUser) return false;
+        const parsedUser = JSON.parse(rawUser);
+        if (!parsedUser || !parsedUser.uid) return false;
+        currentUser = parsedUser;
+
+        const rawPlaces = localStorage.getItem(CACHE_PLACES_KEY);
+        if (rawPlaces) {
+          const parsedPlaces = JSON.parse(rawPlaces);
+          if (Array.isArray(parsedPlaces)) places = parsedPlaces;
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function saveCachedUser(user) {
+      try {
+        if (!user) {
+          localStorage.removeItem(CACHE_USER_KEY);
+          return;
+        }
+        localStorage.setItem(CACHE_USER_KEY, JSON.stringify({
+          uid: user.uid,
+          displayName: user.displayName || "",
+          email: user.email || "",
+          photoURL: user.photoURL || ""
+        }));
+      } catch (_) {}
+    }
+
+    function saveCachedPlaces(list) {
+      try {
+        // Lưu bản rút gọn tối ưu dung lượng localStorage
+        const serializable = list.map((p) => ({
+          id: p.id,
+          userId: p.userId,
+          name: p.name || "",
+          district: p.district || "Khác",
+          category: normalizeCategory(p.category),
+          status: p.status || "wishlist",
+          rating: p.rating || 0,
+          url: p.url || "",
+          address: p.address || "",
+          note: p.note || "",
+          images: normalizeImages(p),
+          clientCreatedAt: p.createdAt?.toMillis ? p.createdAt.toMillis() : (p.clientCreatedAt || 0)
+        }));
+        localStorage.setItem(CACHE_PLACES_KEY, JSON.stringify(serializable));
+      } catch (_) {
+        // Nếu vượt hạn mức localStorage do nhiều ảnh base64, lưu không kèm base64
+        try {
+          const lightList = list.map((p) => ({
+            id: p.id,
+            userId: p.userId,
+            name: p.name || "",
+            district: p.district || "Khác",
+            category: normalizeCategory(p.category),
+            status: p.status || "wishlist",
+            rating: p.rating || 0,
+            url: p.url || "",
+            address: p.address || "",
+            note: p.note || "",
+            images: normalizeImages(p).filter((src) => /^https?:\/\//i.test(src)),
+            clientCreatedAt: p.createdAt?.toMillis ? p.createdAt.toMillis() : (p.clientCreatedAt || 0)
+          }));
+          localStorage.setItem(CACHE_PLACES_KEY, JSON.stringify(lightList));
+        } catch (__) {}
+      }
+    }
 
     // =========================================================================
     // NORMALIZATION & SECURITY HELPERS
@@ -1132,16 +1187,55 @@
 
     function detectCategoryFromText(text) {
       if (!text) return null;
-      if (/\b(cà phê|cafe|coffee|coffee shop|espresso|matcha|trà sữa|trà chanh|roastery|latte|bakery|tiệm bánh)\b/i.test(text)) return "cafe";
-      if (/\b(phở|bún|cháo|lẩu|nướng|quán ăn|nhà hàng|bánh mì|bánh gà|cơm|ốc|food|restaurant|bistro|kitchen|eatery|noodle)\b/i.test(text)) return "food";
+      if (/\b(cà phê|cafe|coffee|coffee shop|espresso|matcha|trà sữa|trà chanh|roastery|latte|bakery|tiệm bánh|kem|gelato)\b/i.test(text)) return "cafe";
+      if (/\b(phở|bún|cháo|sườn|lẩu|nướng|quán ăn|nhà hàng|bánh mì|bánh gà|cơm|ốc|miến|xôi|chè|nem|hải sản|gà|vịt|bò|food|restaurant|bistro|kitchen|eatery|noodle)\b/i.test(text)) return "food";
       if (/\b(check-in|checkin|bảo tàng|museum|hồ tây|hồ gươm|phố cổ|triển lãm|chụp ảnh|vườn hoa|park|công viên)\b/i.test(text)) return "checkin";
       if (/\b(rạp|chiếu phim|cinema|khu vui chơi|boardgame|workshop|bar|pub|club|karaoke|bowling|lounge)\b/i.test(text)) return "entertainment";
       return null;
     }
 
     // =========================================================================
-    // SMART URL PARSER (GOOGLE MAPS + TIKTOK / IG / FB / THREADS)
+    // 4-LAYER RESILIENT URL EXTRACTION (GOOGLE MAPS + SHORT LINKS + SOCIAL)
     // =========================================================================
+    function extractMapsHintsFromUrl(urlStr) {
+      const hints = { name: "", lat: null, lng: null };
+      if (!urlStr) return hints;
+
+      // 1. /maps/place/<Name>
+      const placeMatch = urlStr.match(/\/maps\/place\/([^/@?&#]+)/i);
+      if (placeMatch && placeMatch[1]) {
+        try {
+          const decoded = decodeURIComponent(placeMatch[1].replace(/\+/g, " ")).trim();
+          if (!isGarbageTitle(decoded)) hints.name = decoded;
+        } catch (_) {}
+      }
+
+      // 2. ?q=<Name> or ?query=<Name>
+      if (!hints.name) {
+        try {
+          const u = new URL(urlStr);
+          const q = u.searchParams.get("q") || u.searchParams.get("query");
+          if (q && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(q.trim())) {
+            const cleanedQ = q.split(",")[0].trim();
+            if (!isGarbageTitle(cleanedQ)) hints.name = cleanedQ;
+          }
+        } catch (_) {}
+      }
+
+      // 3. Coordinates @lat,lng or !3dlat!4dlng
+      const atCoord = urlStr.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      const bangCoord = urlStr.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+      if (bangCoord) {
+        hints.lat = parseFloat(bangCoord[1]);
+        hints.lng = parseFloat(bangCoord[2]);
+      } else if (atCoord) {
+        hints.lat = parseFloat(atCoord[1]);
+        hints.lng = parseFloat(atCoord[2]);
+      }
+
+      return hints;
+    }
+
     function extractAddressFromText(text) {
       if (!text) return "";
       const explicitMatch = text.match(/(?:📍|địa chỉ|đ\/c|add(?:ress)?)\s*[:\-–]?\s*([^\n|•#]{6,140})/i);
@@ -1155,7 +1249,117 @@
       return "";
     }
 
-    function parseExtractedMetadata(rawUrl, data, urlPlaceName = "") {
+    async function fetchWithTimeout(url, timeoutMs = 8000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchMetadataMultiProvider(rawUrl) {
+      const merged = { resolvedUrl: rawUrl, title: "", description: "", imageUrl: "" };
+
+      // Provider 1: Microlink (lấy cả data.url sau chuyển hướng!)
+      try {
+        const res = await fetchWithTimeout(`https://api.microlink.io/?url=${encodeURIComponent(rawUrl)}`, 7500);
+        if (res.ok) {
+          const json = await res.json();
+          if (json.status === "success" && json.data) {
+            if (json.data.url && isSafeUrl(json.data.url)) merged.resolvedUrl = json.data.url;
+            if (json.data.title && !isGarbageTitle(json.data.title)) merged.title = json.data.title.trim();
+            if (json.data.description && !isGarbageTitle(json.data.description)) merged.description = json.data.description.trim();
+            if (json.data.image && isSafeUrl(json.data.image.url)) merged.imageUrl = json.data.image.url;
+          }
+        }
+      } catch (_) {}
+
+      const hasPlaceHintInResolved = Boolean(extractMapsHintsFromUrl(merged.resolvedUrl).name);
+      if (merged.title || hasPlaceHintInResolved) {
+        return merged;
+      }
+
+      // Provider 2: AllOrigins HTML & Redirect Resolver (giải mã maps.app.goo.gl / vt.tiktok.com)
+      try {
+        const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(rawUrl)}`, 8500);
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.status?.url && isSafeUrl(json.status.url)) {
+            merged.resolvedUrl = json.status.url;
+          }
+          if (json?.contents && typeof json.contents === "string") {
+            const docHtml = new DOMParser().parseFromString(json.contents, "text/html");
+            const ogTitle = docHtml.querySelector('meta[property="og:title"]')?.getAttribute("content") || "";
+            const metaTitle = docHtml.querySelector('meta[name="title"]')?.getAttribute("content") || "";
+            const docTitle = docHtml.querySelector("title")?.textContent || "";
+            const bestTitle = [ogTitle, metaTitle, docTitle].map((s) => s.trim()).find((s) => s && !isGarbageTitle(s));
+            if (bestTitle) merged.title = bestTitle;
+
+            const ogDesc = docHtml.querySelector('meta[property="og:description"]')?.getAttribute("content") || "";
+            const metaDesc = docHtml.querySelector('meta[name="description"]')?.getAttribute("content") || "";
+            const bestDesc = [ogDesc, metaDesc].map((s) => s.trim()).find((s) => s && !isGarbageTitle(s));
+            if (bestDesc) merged.description = bestDesc;
+
+            const ogImg = docHtml.querySelector('meta[property="og:image"]')?.getAttribute("content") || "";
+            if (!merged.imageUrl && isSafeUrl(ogImg)) merged.imageUrl = ogImg;
+
+            // Tìm link /maps/place/ nhúng trong nội dung HTML nếu redirect qua trang trung gian
+            if (!extractMapsHintsFromUrl(merged.resolvedUrl).name) {
+              const embeddedPlace = json.contents.match(/https:\/\/www\.google\.com\/maps\/place\/[^"'\\\s<>]+/i);
+              if (embeddedPlace && embeddedPlace[0]) {
+                merged.resolvedUrl = embeddedPlace[0];
+              }
+            }
+          }
+        }
+      } catch (_) {}
+
+      // Provider 3: TikTok official oEmbed fallback
+      if (!merged.title && /tiktok\.com/i.test(`${rawUrl} ${merged.resolvedUrl}`)) {
+        try {
+          const targetTikTok = /tiktok\.com\/@[^/]+\/video\//i.test(merged.resolvedUrl) ? merged.resolvedUrl : rawUrl;
+          const res = await fetchWithTimeout(`https://www.tiktok.com/oembed?url=${encodeURIComponent(targetTikTok)}`, 6500);
+          if (res.ok) {
+            const json = await res.json();
+            if (json.title && !isGarbageTitle(json.title)) merged.title = json.title.trim();
+            if (!merged.imageUrl && isSafeUrl(json.thumbnail_url)) merged.imageUrl = json.thumbnail_url;
+          }
+        } catch (_) {}
+      }
+
+      return merged;
+    }
+
+    async function reverseGeocodeHanoi(lat, lng) {
+      if (typeof lat !== "number" || typeof lng !== "number" || Number.isNaN(lat) || Number.isNaN(lng)) return null;
+      try {
+        const res = await fetchWithTimeout(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=vi`,
+          6000
+        );
+        if (!res.ok) return null;
+        const json = await res.json();
+        const addr = json.address || {};
+        const rawDistrict = `${addr.city_district || ""} ${addr.suburb || ""} ${addr.quarter || ""} ${addr.county || ""} ${json.display_name || ""}`;
+        const district = detectDistrictFromText(rawDistrict) || "";
+        const streetParts = [
+          addr.house_number,
+          addr.road,
+          addr.suburb || addr.quarter,
+          addr.city_district
+        ].filter(Boolean);
+        return {
+          address: streetParts.join(", "),
+          district
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function parseExtractedMetadata(rawUrl, meta) {
       const result = {
         name: "",
         address: "",
@@ -1163,20 +1367,25 @@
         category: "",
         rating: 0,
         note: "",
-        imageUrl: ""
+        imageUrl: meta.imageUrl || ""
       };
 
-      const rawTitle = (data?.title || "").trim();
-      const rawDesc = (data?.description || "").trim();
-      const isGoogleMaps = /google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(rawUrl);
+      const combinedUrl = `${rawUrl} ${meta.resolvedUrl}`;
+      const isGoogleMaps = /google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(combinedUrl);
+      const urlHints = extractMapsHintsFromUrl(meta.resolvedUrl).name
+        ? extractMapsHintsFromUrl(meta.resolvedUrl)
+        : extractMapsHintsFromUrl(rawUrl);
+
+      const rawTitle = (meta.title || "").trim();
+      const rawDesc = (meta.description || "").trim();
 
       if (isGoogleMaps) {
         const titleParts = rawTitle.split(/\s*[·•]\s*/).map((s) => s.trim()).filter(Boolean);
         if (titleParts.length > 0 && !isGarbageTitle(titleParts[0])) {
           result.name = titleParts[0].replace(/\s*[-–]\s*Google Maps$/i, "").trim();
         }
-        if (!result.name && urlPlaceName) {
-          result.name = urlPlaceName;
+        if (!result.name && urlHints.name) {
+          result.name = urlHints.name;
         }
         if (titleParts.length > 1) {
           const possibleAddr = titleParts.slice(1).join(", ").replace(/\s*[-–]\s*Google Maps$/i, "").trim();
@@ -1193,8 +1402,13 @@
             result.rating = starMatch.length;
             continue;
           }
+          const numRating = part.match(/^([1-5](?:[.,]\d)?)\s*(?:\(|★|stars?)/i);
+          if (numRating) {
+            result.rating = Math.min(5, Math.max(1, Math.round(parseFloat(numRating[1].replace(",", ".")))));
+            continue;
+          }
           const catFromPart = detectCategoryFromText(part);
-          if (catFromPart && part.length <= 30) {
+          if (catFromPart && part.length <= 35) {
             if (!result.category) result.category = catFromPart;
             continue;
           }
@@ -1230,8 +1444,8 @@
           }
         }
 
-        if (!result.name && urlPlaceName) {
-          result.name = urlPlaceName;
+        if (!result.name && urlHints.name) {
+          result.name = urlHints.name;
         }
 
         result.address = extractAddressFromText(`${rawTitle}\n${rawDesc}`);
@@ -1246,10 +1460,8 @@
         result.category = detectCategoryFromText(fullCorpus) || "";
       }
 
-      if (data?.image && isSafeUrl(data.image.url)) {
-        result.imageUrl = data.image.url;
-      }
-
+      result._lat = urlHints.lat;
+      result._lng = urlHints.lng;
       return result;
     }
 
@@ -1264,76 +1476,66 @@
       btn.disabled = true;
       showExtractStatus("loading", t("extracting"));
 
-      let urlPlaceName = "";
-      const mapsPlaceMatch = rawUrl.match(/google\.[^/]+\/maps\/place\/([^/@?]+)/i);
-      if (mapsPlaceMatch && mapsPlaceMatch[1]) {
-        try {
-          const decoded = decodeURIComponent(mapsPlaceMatch[1].replace(/\+/g, " ")).trim();
-          if (!isGarbageTitle(decoded)) urlPlaceName = decoded;
-        } catch (_) {}
-      }
-
-      let apiData = null;
       try {
-        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(rawUrl)}`);
-        const json = await res.json();
-        if (json.status === "success" && json.data) {
-          apiData = json.data;
+        const meta = await fetchMetadataMultiProvider(rawUrl);
+        const parsed = parseExtractedMetadata(rawUrl, meta);
+
+        // Nếu giải mã được tọa độ Google Maps nhưng còn thiếu địa chỉ hoặc quận -> gọi Nominatim
+        if (parsed._lat && parsed._lng && (!parsed.address || !parsed.district)) {
+          const geo = await reverseGeocodeHanoi(parsed._lat, parsed._lng);
+          if (geo) {
+            if (!parsed.address && geo.address) parsed.address = geo.address;
+            if (!parsed.district && geo.district) parsed.district = geo.district;
+          }
+        }
+
+        if (!parsed.name && !parsed.address && !parsed.note && !parsed.imageUrl) {
+          showExtractStatus("warning", t("extractFail"));
+          return;
+        }
+
+        const filledFields = [];
+
+        if (parsed.name) {
+          document.getElementById("placeName").value = parsed.name.slice(0, 200);
+          filledFields.push(t("field_name"));
+        }
+        if (parsed.address) {
+          document.getElementById("placeAddress").value = parsed.address.slice(0, 300);
+          filledFields.push(t("field_address"));
+        }
+        if (parsed.district && DISTRICTS.includes(parsed.district)) {
+          document.getElementById("placeDistrict").value = parsed.district;
+          filledFields.push(`${t("field_district")} (${parsed.district})`);
+        }
+        if (parsed.category) {
+          document.getElementById("placeCategory").value = parsed.category;
+          filledFields.push(`${t("field_category")} (${t("cat_" + parsed.category)})`);
+        }
+        if (parsed.rating > 0) {
+          updateStarPicker(parsed.rating);
+          filledFields.push(`${t("field_rating")} (${parsed.rating}★)`);
+        }
+        if (parsed.note) {
+          document.getElementById("placeNote").value = parsed.note;
+          filledFields.push(t("field_note"));
+        }
+        if (parsed.imageUrl && modalPhotos.length < MAX_PHOTOS && !modalPhotos.includes(parsed.imageUrl)) {
+          modalPhotos.unshift(parsed.imageUrl);
+          renderModalPhotos();
+          filledFields.push(t("field_photo"));
+        }
+
+        if (filledFields.length > 0) {
+          showExtractStatus("success", `${t("extractFilledPrefix")}${filledFields.join(", ")}.`);
+        } else {
+          showExtractStatus("warning", t("extractPartial"));
         }
       } catch (err) {
-        console.warn("Microlink fetch failed:", err);
+        console.error(err);
+        showExtractStatus("warning", t("extractFail"));
       } finally {
         btn.disabled = false;
-      }
-
-      if (!apiData && !urlPlaceName) {
-        showExtractStatus("warning", t("extractFail"));
-        return;
-      }
-
-      const parsed = parseExtractedMetadata(rawUrl, apiData, urlPlaceName);
-
-      if (!parsed.name && !parsed.address && !parsed.note && !parsed.imageUrl) {
-        showExtractStatus("warning", t("extractGarbage"));
-        return;
-      }
-
-      const filledFields = [];
-
-      if (parsed.name) {
-        document.getElementById("placeName").value = parsed.name.slice(0, 200);
-        filledFields.push(t("field_name"));
-      }
-      if (parsed.address) {
-        document.getElementById("placeAddress").value = parsed.address.slice(0, 300);
-        filledFields.push(t("field_address"));
-      }
-      if (parsed.district && DISTRICTS.includes(parsed.district)) {
-        document.getElementById("placeDistrict").value = parsed.district;
-        filledFields.push(`${t("field_district")} (${parsed.district})`);
-      }
-      if (parsed.category) {
-        document.getElementById("placeCategory").value = parsed.category;
-        filledFields.push(`${t("field_category")} (${t("cat_" + parsed.category)})`);
-      }
-      if (parsed.rating > 0) {
-        updateStarPicker(parsed.rating);
-        filledFields.push(`${t("field_rating")} (${parsed.rating}★)`);
-      }
-      if (parsed.note) {
-        document.getElementById("placeNote").value = parsed.note;
-        filledFields.push(t("field_note"));
-      }
-      if (parsed.imageUrl && modalPhotos.length < MAX_PHOTOS && !modalPhotos.includes(parsed.imageUrl)) {
-        modalPhotos.unshift(parsed.imageUrl);
-        renderModalPhotos();
-        filledFields.push(t("field_photo"));
-      }
-
-      if (filledFields.length > 0) {
-        showExtractStatus("success", `${t("extractFilledPrefix")}${filledFields.join(", ")}.`);
-      } else {
-        showExtractStatus("warning", t("extractPartial"));
       }
     }
 
@@ -1403,7 +1605,7 @@
 
       populateSelectOptions();
       renderCategoryPills();
-      if (authResolved) renderAuthArea();
+      renderAuthArea();
       renderDashboard();
     }
 
@@ -1445,7 +1647,7 @@
     }
 
     // =========================================================================
-    // AUTHENTICATION (PERSISTENT SESSION WITHOUT LOGIN FLASH)
+    // AUTHENTICATION (INSTANT CACHE BOOT + SILENT BACKGROUND VERIFICATION)
     // =========================================================================
     async function handleGoogleLogin() {
       try {
@@ -1461,10 +1663,6 @@
 
     function renderAuthArea() {
       const authArea = document.getElementById("authArea");
-      if (!authResolved) {
-        authArea.innerHTML = "";
-        return;
-      }
       if (!currentUser) {
         authArea.innerHTML = `<button class="btn btn-secondary" id="loginBtn">${escapeHtml(t("loginGoogle"))}</button>`;
         document.getElementById("loginBtn").addEventListener("click", handleGoogleLogin);
@@ -1481,30 +1679,38 @@
         </div>
       `;
       document.getElementById("logoutBtn").addEventListener("click", async () => {
-        localStorage.removeItem("hw_auth_hint");
+        saveCachedUser(null);
+        localStorage.removeItem(CACHE_PLACES_KEY);
         await signOut(auth);
       });
     }
 
     onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      authResolved = true;
-      document.getElementById("authBootLoader").style.display = "none";
-      renderAuthArea();
-
       if (unsubscribePlaces) {
         unsubscribePlaces();
         unsubscribePlaces = null;
       }
 
       if (user) {
-        localStorage.setItem("hw_auth_hint", "1");
+        const isDifferentUser = currentUser && currentUser.uid !== user.uid;
+        currentUser = user;
+        saveCachedUser(user);
+        renderAuthArea();
+
+        if (isDifferentUser) {
+          places = [];
+          renderDashboard();
+        }
+
         document.getElementById("authGate").style.display = "none";
         document.getElementById("appContent").style.display = "block";
         subscribeUserPlaces(user.uid);
       } else {
-        localStorage.removeItem("hw_auth_hint");
+        currentUser = null;
         places = [];
+        saveCachedUser(null);
+        localStorage.removeItem(CACHE_PLACES_KEY);
+        renderAuthArea();
         document.getElementById("appContent").style.display = "none";
         document.getElementById("authGate").style.display = "block";
       }
@@ -1516,6 +1722,7 @@
         q,
         (snapshot) => {
           places = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          saveCachedPlaces(places);
           renderDashboard();
         },
         (err) => {
@@ -1977,7 +2184,7 @@
     }
 
     // =========================================================================
-    // EVENT LISTENERS & INIT
+    // EVENT LISTENERS & INSTANT BOOT
     // =========================================================================
     document.querySelectorAll(".lang-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2077,7 +2284,15 @@
       }
     });
 
-    // Initial boot
+    // Khởi tạo giao diện ngay lập tức từ cache (không hiện spinner hay màn hình đăng nhập khi F5)
+    const hasCachedSession = loadCachedSession();
+    if (hasCachedSession) {
+      document.getElementById("authGate").style.display = "none";
+      document.getElementById("appContent").style.display = "block";
+    } else {
+      document.getElementById("appContent").style.display = "none";
+      document.getElementById("authGate").style.display = "block";
+    }
     applyLanguage();
   </script>
 </body>
