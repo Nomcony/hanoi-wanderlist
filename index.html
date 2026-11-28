@@ -376,7 +376,7 @@
         <p id="extractHint" class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-1.5">
           Tự động tách tên quán, địa chỉ, quận/huyện & phân loại danh mục
         </p>
-        <p id="extractStatus" class="text-xs mt-1 hidden font-medium"></p>
+        <p id="extractStatus" class="text-xs mt-1.5 hidden font-medium"></p>
       </div>
 
       <form id="placeForm" onsubmit="handleSavePlace(event)" class="space-y-3.5">
@@ -866,7 +866,7 @@
         extractHintDefault: "Tự động tách tên quán, địa chỉ, quận/huyện & phân loại danh mục",
         extractSuccess: "Đã tách thông tin thành công! Kiểm tra lại trước khi lưu.",
         extractBotWall: "Link mạng xã hội chặn đọc tự động — đã lưu link gốc & gợi ý tên từ URL.",
-        extractFallback: "API trích xuất bận/hết lượt — bạn bổ sung thêm thông tin quán nhé.",
+        extractFallback: "Không thể lấy tự động — vui lòng bổ sung tên và địa chỉ bên dưới.",
         extractUntrustedDomain: "Tên miền lạ không nằm trong danh sách tự động cào nội dung — đã lưu link gốc, mời bạn tự nhập tên quán.",
         extractInvalidUrl: "Vui lòng dán đường link hợp lệ (http:// hoặc https://).",
         extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung (18+ / cá độ / bạo lực) nên đã bị chặn.",
@@ -994,7 +994,7 @@
         extractHintDefault: "Auto-detects name, address, district & category",
         extractSuccess: "Extracted info successfully! Please review before saving.",
         extractBotWall: "Social link blocked auto-read — saved original URL & parsed name from slug.",
-        extractFallback: "Extractor API busy/rate-limited — please type the place details.",
+        extractFallback: "Unable to auto-extract — please enter details manually.",
         extractUntrustedDomain: "Unverified domain skipped for auto-scraping — saved original link, please type the place name.",
         extractInvalidUrl: "Please paste a valid URL (http:// or https://).",
         extractBlocked: "Blocked: Link violates content safety policy (adult / gambling / gore).",
@@ -1122,7 +1122,7 @@
         extractHintDefault: "自动识别店名、地址、所属郡区及分类",
         extractSuccess: "提取成功！保存前请核对信息。",
         extractBotWall: "社交平台限制自动抓取 — 已保存原链接并从网址提取名称。",
-        extractFallback: "提取接口繁忙/限流 — 请手动输入地点详情。",
+        extractFallback: "无法自动提取 — 请在下方手动输入详情。",
         extractUntrustedDomain: "非白名单域名已跳过自动抓取 — 已保存原链接，请手动输入地点名称。",
         extractInvalidUrl: "请输入有效的网址（http:// 或 https://）。",
         extractBlocked: "该链接包含成人、赌博或血腥暴力违规内容，已被系统拦截。",
@@ -1187,7 +1187,7 @@
       return typeof val === "function" ? val(...args) : val;
     }
 
-    // --- Custom Rounded Select Component (Fix Bung Menu) ---
+    // --- Custom Rounded Select Component ---
     function initCustomSelects() {
       document.querySelectorAll("select[data-custom-select]").forEach((sel) => {
         if (sel.dataset.customized === "true") return;
@@ -1440,7 +1440,7 @@
       }
     ];
 
-    // --- Hybrid Image Pipeline: AI + Gore Safety Check -> Cloudinary OR WebP Base64 ---
+    // --- Hybrid Image Pipeline ---
     function isCloudinaryEnabled() {
       return Boolean(CLOUDINARY_CONFIG.cloudName && CLOUDINARY_CONFIG.uploadPreset);
     }
@@ -1842,20 +1842,20 @@
       await updateDoc(doc(db, "hanoi_places", id), { favorite: !currentFav });
     };
 
-    // --- Hardened URL Extractor & Address Parser ---
+    // --- Hardened Extractor & Comprehensive District Keywords ---
     const districtKeywords = [
-      { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng", "hàng bông", "hàng gai", "ngõ trạm", "nguyễn thái học", "hàng quạt", "đồng xuân", "trần hưng đạo"] },
-      { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch", "vạn bảo", "vạn phúc", "liễu giai", "đào tấn"] },
-      { name: "Tây Hồ", keys: ["tây hồ", "tay ho", "hồ tây", "thanh niên", "quảng an", "xuân diệu", "tô ngọc vân", "nhật chiêu", "trích sài", "thụy khuê", "âu cơ", "đặng thai mai", "yên phụ"] },
-      { name: "Đống Đa", keys: ["đống đa", "dong da", "xã đàn", "ô chợ dừa", "tôn đức thắng", "chùa láng", "thái hà", "tây sơn", "khâm thiên", "cát linh", "yên lãng", "huỳnh thúc kháng", "đặng văn ngữ", "phạm ngọc thạch"] },
-      { name: "Hai Bà Trưng", keys: ["hai bà trưng", "hai ba trung", "bà triệu", "phố huế", "bùi thị xuân", "triệu việt vương", "bạch mai", "minh khai", "lò đúc", "trần khát chân", "tạ quang bửu", "phố vọng", "đồng tâm", "trần đại nghĩa", "giải phóng"] },
-      { name: "Cầu Giấy", keys: ["cầu giấy", "cau giay", "xuân thủy", "trần thái tông", "trung hòa", "dịch vọng", "nghĩa tân", "tô hiệu", "hoàng quốc việt", "nguyễn phong sắc", "duy tân", "nguyễn thị định", "trần duy hưng", "trung kính"] },
-      { name: "Thanh Xuân", keys: ["thanh xuân", "thanh xuan", "nguyễn trãi", "lê văn lương", "vũ trọng phụng", "nhân chính", "khương trung", "ngụy như kon tum", "quan nhân", "hoàng văn thái", "bùi xương trạch"] },
-      { name: "Long Biên", keys: ["long biên", "long bien", "nguyễn văn cừ", "ngọc lâm", "bồ đề", "aeon mall long biên", "việt hưng", "sài đồng", "cổ linh"] },
-      { name: "Nam Từ Liêm", keys: ["nam từ liêm", "nam tu liem", "mỹ đình", "mễ trì", "lê đức thọ", "hàm nghi", "trung văn", "tây mỗ", "đại mỗ", "châu văn liêm", "phú đô", "phú đô", "mễ trì hạ", "đỗ đức dục"] },
+      { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng", "hàng bông", "hàng gai", "ngõ trạm", "nguyễn thái học", "hàng quạt", "đồng xuân", "trần hưng đạo", "tràng thi", "hàng bài", "hàng da"] },
+      { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch", "vạn bảo", "vạn phúc", "liễu giai", "đào tấn", "nguyễn chí thanh"] },
+      { name: "Tây Hồ", keys: ["tây hồ", "tay ho", "hồ tây", "thanh niên", "quảng an", "xuân diệu", "tô ngọc vân", "nhật chiêu", "trích sài", "thụy khuê", "âu cơ", "đặng thai mai", "yên phụ", "lạc long quân", "võ chí công"] },
+      { name: "Đống Đa", keys: ["đống đa", "dong da", "xã đàn", "ô chợ dừa", "tôn đức thắng", "chùa láng", "thái hà", "tây sơn", "khâm thiên", "cát linh", "yên lãng", "huỳnh thúc kháng", "đặng văn ngữ", "phạm ngọc thạch", "nguyên hồng", "hào nam"] },
+      { name: "Hai Bà Trưng", keys: ["hai bà trưng", "hai ba trung", "bà triệu", "phố huế", "bùi thị xuân", "triệu việt vương", "bạch mai", "minh khai", "lò đúc", "trần khát chân", "tạ quang bửu", "phố vọng", "đồng tâm", "trần đại nghĩa", "giải phóng", "bách khoa", "lê thanh nghị"] },
+      { name: "Cầu Giấy", keys: ["cầu giấy", "cau giay", "xuân thủy", "trần thái tông", "trung hòa", "dịch vọng", "nghĩa tân", "tô hiệu", "hoàng quốc việt", "nguyễn phong sắc", "duy tân", "nguyễn thị định", "trần duy hưng", "trung kính", "nguyễn khánh toàn"] },
+      { name: "Thanh Xuân", keys: ["thanh xuân", "thanh xuan", "nguyễn trãi", "lê văn lương", "vũ trọng phụng", "nhân chính", "khương trung", "ngụy như kon tum", "quan nhân", "hoàng văn thái", "bùi xương trạch", "khương đình"] },
+      { name: "Long Biên", keys: ["long biên", "long bien", "nguyễn văn cừ", "ngọc lâm", "bồ đề", "aeon mall long biên", "việt hưng", "sài đồng", "cổ linh", "thạch bàn"] },
+      { name: "Nam Từ Liêm", keys: ["nam từ liêm", "nam tu liem", "mỹ đình", "mễ trì", "lê đức thọ", "hàm nghi", "trung văn", "tây mỗ", "đại mỗ", "châu văn liêm", "phú đô", "mễ trì hạ", "đỗ đức dục", "phúc trường minh", "lê quang đạo"] },
       { name: "Bắc Từ Liêm", keys: ["bắc từ liêm", "bac tu liem", "cổ nhuế", "phạm văn đồng", "xuân đỉnh", "phú diễn", "nhổn", "thụy phương", "minh khai bắc từ liêm"] },
       { name: "Hà Đông", keys: ["hà đông", "ha dong", "văn quán", "mỗ lao", "quang trung hà đông", "tố hữu", "dương nội", "yên nghĩa", "vạn phúc hà đông", "lê trọng tấn hà đông"] },
-      { name: "Hoàng Mai", keys: ["hoàng mai", "hoang mai", "linh đàm", "định công", "giải phóng", "tân mai", "vĩnh hưng", "yên sở", "trương định", "lĩnh nam", "đại kim"] }
+      { name: "Hoàng Mai", keys: ["hoàng mai", "hoang mai", "linh đàm", "định công", "giải phóng", "tân mai", "vĩnh hưng", "yên sở", "trương định", "lĩnh nam", "đại kim", "tam trinh"] }
     ];
 
     function cleanAndDecodeText(str) {
@@ -1872,6 +1872,7 @@
     }
 
     function detectDistrict(text) {
+      if (!text) return null;
       const lower = text.toLowerCase();
       for (const d of districtKeywords) {
         if (d.keys.some((k) => lower.includes(k))) return d.name;
@@ -1880,10 +1881,11 @@
     }
 
     function detectCategory(text) {
+      if (!text) return "Dạo chơi & Check-in";
       const lower = text.toLowerCase();
       if (/(cà phê|cafe|coffee|trà sữa|trà chanh|matcha|tiệm bánh|bakery|roastery|tea|latte|bánh ngọt|sinh tố|nước ép)/.test(lower)) return "Cà phê & Trà";
       if (/(bánh|gà|cháo|phở|bún|miến|mì|bánh mì|bánh cuốn|bánh đa|lẩu|nướng|cơm|xôi|chả|ốc|chè|kem|quán ăn|nhà hàng|ẩm thực|restaurant|eatery|food|polo|pizza|burger|ăn vặt|xiên|nem|thịt|hải sản|bếp|quán)/.test(lower)) return "Ẩm thực";
-      if (/(bảo tàng|di tích|chùa|đền|hoàng thành|văn miếu|nhà tù|lăng|triển lãm|museum|temple|pagoda|di sản)/.test(lower)) return "Di tích & Bảo tàng";
+      if (/(bảo tàng|di tích|chùa|đền|hoàng thành|văn miếu|nhà tù|lăng|triển lãm|museum|temple|pagoda|di sản|bệnh viện|hospital)/.test(lower)) return "Di tích & Bảo tàng";
       if (/(bar|pub|club|cocktail|beer|bia|speakeasy|nightlife|lounge|rượu)/.test(lower)) return "Nightlife & Bar";
       return "Dạo chơi & Check-in";
     }
@@ -1898,34 +1900,6 @@
       return junkPatterns.some((rx) => rx.test(title.trim()));
     }
 
-    function extractFallbackNameFromUrl(rawUrl) {
-      try {
-        const u = new URL(rawUrl);
-        const host = u.hostname.toLowerCase();
-        const shortenerDomains = ['goo.gl', 'maps.app.goo.gl', 'bit.ly', 'tinyurl.com', 't.co', 'vt.tiktok.com'];
-        if (shortenerDomains.some((d) => host === d || host.endsWith("." + d))) {
-          return "";
-        }
-
-        const q = u.searchParams.get("q") || u.searchParams.get("query");
-        if (q) return cleanAndDecodeText(q);
-        const segments = u.pathname.split("/").filter(Boolean);
-        const lastSlug = segments[segments.length - 1] || "";
-        const cleaned = cleanAndDecodeText(lastSlug)
-          .replace(/[-_]+/g, " ")
-          .replace(/\.\w+$/, "")
-          .trim();
-          
-        if (/^[a-zA-Z0-9]{6,}$/.test(cleaned)) {
-          return "";
-        }
-
-        return cleaned.length >= 3 && !/^\d+$/.test(cleaned) ? cleaned : "";
-      } catch {
-        return "";
-      }
-    }
-
     function setExtractStatus(message, type = "info") {
       const el = document.getElementById("extractStatus");
       if (!el) return;
@@ -1935,11 +1909,61 @@
       }
       const styles = {
         info: "text-amber-700 dark:text-amber-300",
-        success: "text-emerald-600 dark:text-emerald-400",
+        success: "text-emerald-600 dark:text-emerald-400 font-bold",
         error: "text-rose-600 dark:text-rose-400"
       };
-      el.className = `text-xs mt-1.5 font-medium ${styles[type] || styles.info}`;
+      el.className = `text-xs mt-1.5 ${styles[type] || styles.info}`;
       el.textContent = message;
+      el.classList.remove("hidden");
+    }
+
+    function extractMetaContent(html, propName) {
+      if (!html) return "";
+      const reg1 = new RegExp(`<meta[^>]*?(?:property|name)=["']${propName}["'][^>]*?content=["']([^"']+)["']`, 'i');
+      const reg2 = new RegExp(`<meta[^>]*?content=["']([^"']+)["'][^>]*?(?:property|name)=["']${propName}["']`, 'i');
+      const m1 = html.match(reg1);
+      if (m1 && m1[1]) return m1[1];
+      const m2 = html.match(reg2);
+      if (m2 && m2[1]) return m2[1];
+      return "";
+    }
+
+    async function fetchHtmlWithProxies(targetUrl) {
+      const proxies = [
+        async (url) => {
+          const res = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
+          if (!res.ok) throw new Error("corsproxy failed");
+          const html = await res.text();
+          return { html, finalUrl: url };
+        },
+        async (url) => {
+          const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+          if (!res.ok) throw new Error("allorigins failed");
+          const data = await res.json();
+          return { html: data.contents || "", finalUrl: data.status?.url || url };
+        },
+        async (url) => {
+          const res = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`);
+          if (!res.ok) throw new Error("codetabs failed");
+          const html = await res.text();
+          return { html, finalUrl: url };
+        }
+      ];
+
+      for (const proxyFn of proxies) {
+        try {
+          const result = await Promise.race([
+            proxyFn(targetUrl),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 4500))
+          ]);
+          if (result && result.html && result.html.length > 250) {
+            return result;
+          }
+        } catch (e) {
+          console.warn("Proxy attempt failed:", e);
+        }
+      }
+      return null;
     }
 
     window.extractFromUrl = async function() {
@@ -1974,125 +1998,98 @@
       setExtractStatus(t("extractingBtn"), "info");
 
       let extractedTitle = "";
-      let extractedDesc = "";
       let extractedAddress = "";
+      let extractedDesc = "";
       let extractedImage = "";
-      let hitBotWall = false;
-      let apiFailed = false;
 
-      let resolvedUrl = urlInput;
-      if (urlInput.includes("maps.app.goo.gl") || urlInput.includes("goo.gl")) {
-        try {
-          const unshortRes = await fetch(`https://unshorten.me/json/${encodeURIComponent(urlInput)}`);
-          if (unshortRes.ok) {
-            const unshortData = await unshortRes.json();
-            if (unshortData.resolved_url && unshortData.resolved_url !== urlInput) {
-              resolvedUrl = unshortData.resolved_url;
-            }
-          }
-        } catch (e) {
-          console.warn("Unshorten API warning:", e);
-        }
+      // Step 1: Attempt HTML fetching via multi-tier CORS proxies
+      const proxyResult = await fetchHtmlWithProxies(urlInput);
+      if (proxyResult) {
+        const { html, finalUrl } = proxyResult;
 
-        if (resolvedUrl === urlInput) {
-          try {
-            const proxyRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(urlInput)}`);
-            if (proxyRes.ok) {
-              const proxyData = await proxyRes.json();
-              if (proxyData.status?.url && proxyData.status.url !== urlInput) {
-                resolvedUrl = proxyData.status.url;
-              }
-              if (proxyData.contents) {
-                const htmlStr = proxyData.contents;
-                const ogTitleMatch = htmlStr.match(/<meta[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i) ||
-                                    htmlStr.match(/<meta[^>]*content=["']([^"']+)["'][^>]*property=["']og:title["']/i);
-                const titleMatch = htmlStr.match(/<title[^>]*>([^<]+)<\/title>/i);
-                const ogDescMatch = htmlStr.match(/<meta[^>]*property=["']og:description["'][^>]*content=["']([^"']+)["']/i) ||
-                                   htmlStr.match(/<meta[^>]*content=["']([^"']+)["'][^>]*property=["']og:description["']/i);
-                const ogImgMatch = htmlStr.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
+        const ogTitle = extractMetaContent(html, "og:title");
+        const ogDesc = extractMetaContent(html, "og:description");
+        const ogImg = extractMetaContent(html, "og:image");
+        const docTitleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+        const docTitle = docTitleMatch ? docTitleMatch[1] : "";
 
-                if (ogTitleMatch && ogTitleMatch[1]) extractedTitle = cleanAndDecodeText(ogTitleMatch[1]);
-                else if (titleMatch && titleMatch[1]) extractedTitle = cleanAndDecodeText(titleMatch[1]);
+        const rawString = ogTitle || docTitle || ogDesc;
 
-                if (ogDescMatch && ogDescMatch[1]) extractedDesc = cleanAndDecodeText(ogDescMatch[1]);
-                if (ogImgMatch && ogImgMatch[1]) extractedImage = ogImgMatch[1];
-              }
-            }
-          } catch (e) {
-            console.warn("Proxy fallback warning:", e);
-          }
-        }
-      }
+        if (rawString) {
+          const cleanedStr = cleanAndDecodeText(rawString)
+            .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
+            .trim();
 
-      if (resolvedUrl.includes("google.com/maps/place/")) {
-        const match = resolvedUrl.match(/\/maps\/place\/([^\/\?]+)/);
-        if (match && match[1]) {
-          const rawPlace = cleanAndDecodeText(match[1]);
-          const parts = rawPlace.split(",").map(s => s.trim());
-          if (!extractedTitle) extractedTitle = parts[0];
-          if (parts.length > 1 && !extractedAddress) {
-            extractedAddress = parts.slice(1).join(", ");
-          }
-        }
-      }
-
-      if (!extractedTitle || !extractedAddress) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        try {
-          const apiUrl = `https://api.microlink.io/?url=${encodeURIComponent(resolvedUrl)}`;
-          const res = await fetch(apiUrl, { signal: controller.signal });
-          const json = await res.json();
-          if (json.status === "success" && json.data) {
-            let mTitle = json.data.title || "";
-            mTitle = cleanAndDecodeText(mTitle)
-              .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
-              .trim();
-
-            if (isJunkBotTitle(mTitle)) {
-              hitBotWall = true;
+          if (cleanedStr.includes(" · ")) {
+            const parts = cleanedStr.split(" · ");
+            extractedTitle = parts[0].trim();
+            extractedAddress = parts.slice(1).join(" · ").trim();
+          } else if (cleanedStr.includes(" - ")) {
+            const parts = cleanedStr.split(" - ");
+            const lastPart = parts[parts.length - 1].trim();
+            if (/(phố|đường|ngõ|ngách|số|p\.|q\.|hà nội|quận|phường)/i.test(lastPart)) {
+              extractedAddress = lastPart;
+              extractedTitle = parts.slice(0, parts.length - 1).join(" - ").trim();
             } else {
-              if (!extractedTitle) extractedTitle = mTitle;
-              if (!extractedDesc && json.data.description) extractedDesc = cleanAndDecodeText(json.data.description);
-              if (!extractedImage && json.data.image?.url && isSafeUrl(json.data.image.url) && !json.data.image.url.includes("google_maps_logo")) {
+              extractedTitle = cleanedStr;
+            }
+          } else {
+            extractedTitle = cleanedStr;
+          }
+        }
+
+        if (ogDesc && !extractedAddress) {
+          const addrMatch = ogDesc.match(/(\d+[\w\s\/,-]+(?:Phố|Đường|Ngõ|Ngách|Hàng|Phường|Quận|Hà Nội|P\.|Q\.)[\w\s/,-]*)/i);
+          if (addrMatch) extractedAddress = addrMatch[0].trim();
+        }
+
+        if (ogImg && isSafeUrl(ogImg) && !ogImg.includes("google_maps_logo")) {
+          extractedImage = ogImg;
+        }
+
+        if (finalUrl && finalUrl.includes("/maps/place/")) {
+          const match = finalUrl.match(/\/maps\/place\/([^\/\?]+)/);
+          if (match && match[1]) {
+            const rawPlace = cleanAndDecodeText(match[1]);
+            const parts = rawPlace.split(",").map(s => s.trim());
+            if (!extractedTitle) extractedTitle = parts[0];
+            if (parts.length > 1 && !extractedAddress) extractedAddress = parts.slice(1).join(", ");
+          }
+        }
+      }
+
+      // Step 2: Microlink Fallback if title is still empty
+      if (!extractedTitle) {
+        try {
+          const apiRes = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`);
+          if (apiRes.ok) {
+            const json = await apiRes.json();
+            if (json.status === "success" && json.data) {
+              let mTitle = json.data.title || "";
+              mTitle = cleanAndDecodeText(mTitle)
+                .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
+                .trim();
+
+              if (!isJunkBotTitle(mTitle)) {
+                if (mTitle.includes(" · ")) {
+                  const parts = mTitle.split(" · ");
+                  extractedTitle = parts[0].trim();
+                  extractedAddress = parts.slice(1).join(" · ").trim();
+                } else {
+                  extractedTitle = mTitle;
+                }
+              }
+              if (!extractedImage && json.data.image?.url && isSafeUrl(json.data.image.url)) {
                 extractedImage = json.data.image.url;
               }
             }
-          } else {
-            apiFailed = true;
           }
-        } catch (err) {
-          console.warn("Microlink warning:", err);
-          apiFailed = true;
-        } finally {
-          clearTimeout(timer);
+        } catch (e) {
+          console.warn("Microlink fallback error:", e);
         }
       }
 
-      if (extractedTitle.includes(" · ")) {
-        const tParts = extractedTitle.split(" · ");
-        extractedTitle = tParts[0].trim();
-        if (!extractedAddress && tParts.length > 1) {
-          extractedAddress = tParts.slice(1).join(" · ").trim();
-        }
-      } else if (extractedTitle.includes(" - ")) {
-        const tParts = extractedTitle.split(" - ");
-        const lastPart = tParts[tParts.length - 1].trim();
-        if (/(phố|đường|ngõ|ngách|số|p\.|q\.|hà nội|quận|phường)/i.test(lastPart)) {
-          extractedAddress = lastPart;
-          extractedTitle = tParts.slice(0, tParts.length - 1).join(" - ").trim();
-        }
-      }
-
-      if (!extractedAddress && extractedDesc) {
-        const addrMatch = extractedDesc.match(/(\d+[\w\s\/,-]+(?:Phố|Đường|Ngõ|Ngách|Hàng|Phường|Quận|Hà Nội|P\.|Q\.)[\w\s/,-]*)/i);
-        if (addrMatch) {
-          extractedAddress = addrMatch[0].trim();
-        } else if (extractedDesc.length < 150 && !isJunkBotTitle(extractedDesc) && /(phố|đường|ngõ|ngách|số|hà nội|quận|phường)/i.test(extractedDesc)) {
-          extractedAddress = extractedDesc.trim();
-        }
-      }
-
+      // Post-Processing & Validation
       if (extractedAddress) {
         extractedAddress = cleanAndDecodeText(extractedAddress)
           .replace(/,?\s*(Việt Nam|Vietnam)\s*$/i, "")
@@ -2100,19 +2097,11 @@
           .trim();
       }
 
-      if (extractedTitle) {
-        extractedTitle = cleanAndDecodeText(extractedTitle);
-      } else {
-        extractedTitle = cleanAndDecodeText(extractFallbackNameFromUrl(resolvedUrl));
-      }
+      const fullCombinedText = `${extractedTitle} ${extractedAddress} ${extractedDesc}`;
 
-      const combinedText = `${extractedTitle} ${extractedDesc} ${extractedAddress}`;
-
-      if (isBlockedContent(combinedText)) {
+      if (isBlockedContent(fullCombinedText)) {
         document.getElementById("sourceUrlInput").value = "";
         document.getElementById("placeSourceUrl").value = "";
-        document.getElementById("placeName").value = "";
-        document.getElementById("placeNote").value = "";
         setExtractStatus(t("extractBlocked"), "error");
         showToast(t("extractBlocked"), "error");
         btn.disabled = false;
@@ -2120,18 +2109,14 @@
         return;
       }
 
-      const detectedDist = detectDistrict(combinedText);
-      const detectedCat = detectCategory(combinedText);
+      const detectedDist = detectDistrict(fullCombinedText);
+      const detectedCat = detectCategory(fullCombinedText);
 
       if (extractedTitle) document.getElementById("placeName").value = extractedTitle;
       if (extractedAddress) document.getElementById("placeAddress").value = extractedAddress;
       if (detectedDist) document.getElementById("placeDistrict").value = detectedDist;
       document.getElementById("placeCategory").value = detectedCat;
       syncCustomSelects();
-
-      if (extractedDesc && !isJunkBotTitle(extractedDesc) && extractedDesc !== extractedAddress) {
-        document.getElementById("placeNote").value = extractedDesc.slice(0, 260);
-      }
 
       if (extractedImage && !modalPhotos.includes(extractedImage)) {
         const isCoverSafe = await checkExternalImageSafety(extractedImage);
@@ -2141,14 +2126,10 @@
         }
       }
 
-      if (extractedTitle && (extractedAddress || detectedDist)) {
+      if (extractedTitle) {
         setExtractStatus(t("extractSuccess"), "success");
-      } else if (hitBotWall) {
-        setExtractStatus(t("extractBotWall"), "info");
-      } else if (apiFailed || !extractedTitle) {
-        setExtractStatus(t("extractFallback"), "error");
       } else {
-        setExtractStatus(t("extractSuccess"), "success");
+        setExtractStatus(t("extractFallback"), "error");
       }
 
       btn.disabled = false;
