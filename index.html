@@ -46,7 +46,6 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     
-    /* Ép ẩn menu thả xuống mặc định để tránh bị bung giao diện */
     .custom-select-menu {
       display: none;
     }
@@ -60,7 +59,6 @@
   <!-- Header -->
   <header class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-amber-200/70 dark:border-slate-800 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand -->
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
           🏮
@@ -79,9 +77,7 @@
         </div>
       </div>
 
-      <!-- Right Controls -->
       <div class="flex items-center gap-2">
-        <!-- Language Switcher -->
         <div class="relative">
           <select id="langSelect" onchange="changeLanguage(this.value)" aria-label="Language"
             class="h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500">
@@ -91,20 +87,17 @@
           </select>
         </div>
 
-        <!-- Dark Mode Toggle -->
         <button onclick="toggleDarkMode()" title="Sáng / Tối"
           class="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition cursor-pointer shrink-0">
           <span id="themeIcon">🌙</span>
         </button>
 
-        <!-- Logged Out Button -->
         <button id="loginBtn" onclick="loginWithGoogle()"
           class="hidden h-9 px-3.5 rounded-xl bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.22-.92 2.25-1.96 2.94v2.44h3.17c1.86-1.71 2.93-4.23 2.93-7.2 0-.69-.06-1.36-.23-2.1z"/><path fill="currentColor" d="M12.17 21c2.65 0 4.88-.88 6.5-2.38l-3.17-2.44c-.88.59-2 1.94-3.33 1.94-2.56 0-4.73-1.73-5.51-4.05H3.39v2.52C5.01 19.8 8.33 21 12.17 21z"/><path fill="currentColor" d="M6.66 13.07c-.2-.59-.31-1.22-.31-1.87s.11-1.28.31-1.87V6.81H3.39C2.73 8.13 2.35 9.62 2.35 11.2s.38 3.07 1.04 4.39l3.27-2.52z"/><path fill="currentColor" d="M12.17 5.38c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 2.44 14.82 1.5 12.17 1.5 8.33 1.5 5.01 3.7 3.39 6.81l3.27 2.52c.78-2.32 2.95-3.95 5.51-3.95z"/></svg>
           <span data-i18n="loginBtn">Đăng nhập Google</span>
         </button>
 
-        <!-- Logged In Controls -->
         <div id="userControls" class="hidden items-center gap-2">
           <button onclick="pickRandomPlace()"
             class="h-9 px-3 rounded-xl bg-amber-100 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 text-amber-900 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0">
@@ -132,7 +125,7 @@
     </div>
   </header>
 
-  <!-- Welcome / Login Gate -->
+  <!-- Auth Gate -->
   <section id="authGate" class="hidden max-w-xl mx-auto px-4 py-14 text-center flex-1 flex-col justify-center">
     <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs p-8 sm:p-10 rounded-3xl border border-amber-200/70 dark:border-slate-800 shadow-xl">
       <div class="w-20 h-20 mx-auto mb-5 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white rounded-3xl flex items-center justify-center text-4xl shadow-lg">
@@ -155,12 +148,9 @@
     </div>
   </section>
 
-  <!-- Main App Content -->
+  <!-- Main Content -->
   <main id="appMain" class="hidden max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
-
-    <!-- Top Dashboard: Hero Progress & District Heatmap -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
-      <!-- Left: Discovery Hero Banner -->
       <div class="lg:col-span-7 bg-gradient-to-br from-amber-600 via-orange-600 to-rose-600 rounded-3xl p-6 text-white relative overflow-hidden shadow-md">
         <div class="absolute -right-6 -bottom-8 text-9xl opacity-15 select-none pointer-events-none">🏛️</div>
         <div class="relative z-10">
@@ -203,7 +193,6 @@
         </div>
       </div>
 
-      <!-- Right: District Heatmap Widget -->
       <div class="lg:col-span-5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
         <div class="flex items-center justify-between mb-3">
           <div>
@@ -223,7 +212,6 @@
       </div>
     </div>
 
-    <!-- SECTION 1: Decoupled Full-Width Category Bar -->
     <section aria-label="Phân loại địa điểm" class="mb-4">
       <div class="flex items-center justify-between mb-2">
         <span data-i18n="categorySectionLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -241,17 +229,14 @@
       </div>
     </section>
 
-    <!-- SECTION 2: Decoupled Search, Filters & View Mode Switcher -->
     <section aria-label="Tìm kiếm, bộ lọc và chế độ xem" class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6">
       <div class="flex flex-col xl:flex-row xl:items-center gap-2.5">
-        <!-- Search Input -->
         <div class="relative flex-1 min-w-[200px]">
           <span class="absolute left-3.5 top-2.5 text-slate-400 text-sm">🔍</span>
           <input id="searchInput" oninput="renderPlaces()" type="text" placeholder="Tìm tên quán, món ăn, tên phố..."
             class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
-        <!-- Dropdown Filters & View Switcher -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="w-40 sm:w-44">
             <select id="filterDistrict" onchange="renderPlaces()" data-custom-select
@@ -291,10 +276,8 @@
             </select>
           </div>
 
-          <!-- Divider -->
           <div class="hidden md:block h-6 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
 
-          <!-- View Mode Switcher -->
           <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 shrink-0">
             <button onclick="setViewMode('grid')" id="viewGridBtn" data-i18n="viewGrid" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 cursor-pointer whitespace-nowrap">⊞ Thẻ</button>
             <button onclick="setViewMode('list')" id="viewListBtn" data-i18n="viewList" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer whitespace-nowrap">☰ Danh sách</button>
@@ -304,7 +287,6 @@
       </div>
     </section>
 
-    <!-- Random Spotlight Banner -->
     <div id="randomSpotlight" class="hidden mb-6 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border border-amber-300/80 dark:border-amber-700/50 rounded-3xl p-5 shadow-sm">
       <div class="flex items-start justify-between gap-4">
         <div class="flex items-start gap-3.5">
@@ -332,10 +314,8 @@
       </div>
     </div>
 
-    <!-- Places Container -->
     <div id="placesContainer"></div>
 
-    <!-- Empty State -->
     <div id="emptyState" class="hidden text-center py-16 bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/80 dark:border-slate-800">
       <p class="text-5xl mb-3">🧭</p>
       <p data-i18n="emptyTitle" class="text-slate-700 dark:text-slate-200 font-bold">Chưa tìm thấy tọa độ nào phù hợp</p>
@@ -347,7 +327,7 @@
     </div>
   </main>
 
-  <!-- Add / Edit Place Modal -->
+  <!-- Modal Add/Edit Place -->
   <div id="placeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-40">
     <div class="relative bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] overflow-y-auto">
       <button type="button" onclick="closeModal()" aria-label="Close"
@@ -360,7 +340,6 @@
         <h2 id="modalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">Thêm địa điểm mới</h2>
       </div>
 
-      <!-- URL Extractor Box -->
       <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 dark:from-amber-950/40 dark:to-slate-800/80 border border-amber-200/80 dark:border-amber-800/40 rounded-2xl p-3.5 mb-4">
         <label data-i18n="extractLabel" class="block text-xs font-bold text-amber-950 dark:text-amber-300 mb-1.5">
           ✨ Dán Link để tự động điền thông tin & ảnh bìa (Google Maps, Foody, TikTok...)
@@ -426,7 +405,6 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
-        <!-- Multi-Photo Manager Section (AI + Gore Moderated) -->
         <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
@@ -514,7 +492,7 @@
     </div>
   </div>
 
-  <!-- Custom Tailwind Delete Confirmation Modal -->
+  <!-- Modal Delete Confirmation -->
   <div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-center">
       <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl">
@@ -538,7 +516,7 @@
     </div>
   </div>
 
-  <!-- Fullscreen Photo Lightbox Modal -->
+  <!-- Lightbox Modal -->
   <div id="lightboxModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg cursor-pointer">✕</button>
     <button onclick="prevLightboxPhoto()" id="lbPrevBtn" class="absolute left-3 sm:left-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl cursor-pointer">‹</button>
@@ -552,10 +530,10 @@
     <button onclick="nextLightboxPhoto()" id="lbNextBtn" class="absolute right-3 sm:right-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl cursor-pointer">›</button>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
-  <!-- Firebase SDK & App Logic -->
+  <!-- Firebase & App Script -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -571,17 +549,8 @@
       measurementId: "G-LD2YXVDBDQ"
     };
 
-    // Optional Free Cloudinary Image CDN (25 GB/month free, no credit card)
-    const CLOUDINARY_CONFIG = {
-      cloudName: "",
-      uploadPreset: ""
-    };
-
-    // Optional Sightengine Cloud AI (Free 2,000 ops/month for true 99% Gore/Violence detection)
-    const SIGHTENGINE_CONFIG = {
-      apiUser: "",
-      apiSecret: ""
-    };
+    const CLOUDINARY_CONFIG = { cloudName: "", uploadPreset: "" };
+    const SIGHTENGINE_CONFIG = { apiUser: "", apiSecret: "" };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -602,7 +571,6 @@
     let lightboxPlaceName = "";
     let pendingDeleteId = null;
 
-    // --- Security & Image CDN Helpers ---
     function isSafeUrl(url) {
       if (typeof url !== "string") return false;
       const trimmed = url.trim();
@@ -628,20 +596,10 @@
       return url;
     }
 
-    // --- Synchronized Whitelist & Word Filtering ---
     const TRUSTED_EXTRACT_DOMAINS = [
-      'google.com',
-      'maps.google.com',
-      'goo.gl',
-      'maps.app.goo.gl',
-      'foody.vn',
-      'shopeefood.vn',
-      'tiktok.com',
-      'facebook.com',
-      'fb.watch',
-      'instagram.com',
-      'youtube.com',
-      'youtu.be'
+      'google.com', 'maps.google.com', 'goo.gl', 'maps.app.goo.gl',
+      'foody.vn', 'shopeefood.vn', 'tiktok.com', 'facebook.com',
+      'fb.watch', 'instagram.com', 'youtube.com', 'youtu.be'
     ];
 
     const BAD_WORDS_REGEX = new RegExp(
@@ -653,11 +611,6 @@
       ')\\b',
       'i'
     );
-
-    function isCleanText(text) {
-      if (!text) return true;
-      return !BAD_WORDS_REGEX.test(text);
-    }
 
     function isTrustedExtractDomain(rawUrl) {
       if (!rawUrl) return false;
@@ -674,7 +627,6 @@
       return BAD_WORDS_REGEX.test(String(rawInput));
     }
 
-    // --- Engine A: NSFWJS Model ---
     let nsfwModelPromise = null;
     function getNsfwModel() {
       if (!nsfwModelPromise) {
@@ -686,7 +638,6 @@
       return nsfwModelPromise;
     }
 
-    // --- Engine B: Offline Blood / Gore Pixel Cluster Scanner ---
     function hasExcessiveBloodCluster(imgEl) {
       try {
         const sampleSize = 128;
@@ -704,20 +655,16 @@
           const r = data[i];
           const g = data[i + 1];
           const b = data[i + 2];
-
           if (r >= 85 && r <= 200 && g <= 35 && b <= 35 && r > g * 3.2 && r > b * 3.2) {
             crimsonPixels++;
           }
         }
-
         return (crimsonPixels / totalPixels) > 0.38;
       } catch (err) {
-        console.warn("Pixel gore check skipped:", err);
         return false;
       }
     }
 
-    // --- Engine C: Optional Sightengine Cloud AI ---
     async function checkSightengineCloudSafety(file) {
       if (!SIGHTENGINE_CONFIG.apiUser || !SIGHTENGINE_CONFIG.apiSecret) return true;
       try {
@@ -740,14 +687,12 @@
         const nudityRaw = result.nudity?.sexual_activity || result.nudity?.erotica || 0;
         return goreProb < 0.45 && violenceProb < 0.55 && nudityRaw < 0.55;
       } catch (err) {
-        console.warn("Sightengine cloud check unavailable, falling back to local check:", err);
         return true;
       }
     }
 
     async function checkImageElementSafety(imgEl, allowFallbackOnModelError = true) {
       if (hasExcessiveBloodCluster(imgEl)) return false;
-
       try {
         const model = await getNsfwModel();
         const predictions = await model.classify(imgEl);
@@ -755,15 +700,12 @@
         const isExplicit = (scores.Porn || 0) > 0.85 || (scores.Hentai || 0) > 0.85;
         return !isExplicit;
       } catch (err) {
-        console.warn("NSFWJS model unavailable, relying on offline safety filters:", err);
         return allowFallbackOnModelError;
       }
     }
 
     async function checkImageFileSafety(file) {
-      if (file?.name && isBlockedContent(file.name)) {
-        return false;
-      }
+      if (file?.name && isBlockedContent(file.name)) return false;
       const objectUrl = URL.createObjectURL(file);
       try {
         const img = new Image();
@@ -773,7 +715,6 @@
         if (!localSafe) return false;
         return await checkSightengineCloudSafety(file);
       } catch (err) {
-        console.error("Image decode error:", err);
         return false;
       } finally {
         URL.revokeObjectURL(objectUrl);
@@ -788,12 +729,10 @@
         await img.decode();
         return await checkImageElementSafety(img, false);
       } catch (err) {
-        console.warn("External cover blocked by CORS/AI check:", err);
         return false;
       }
     }
 
-    // --- i18n Dictionary (VI / EN / ZH) ---
     const i18n = {
       vi: {
         pageTitle: "Hanoi Wanderlist - Bản đồ ăn chơi Hà Nội",
@@ -864,12 +803,12 @@
         extractBtn: "Trích xuất",
         extractingBtn: "Đang đọc...",
         extractHintDefault: "Tự động tách tên quán, địa chỉ, quận/huyện & phân loại danh mục",
-        extractSuccess: "Đã tách thông tin thành công! Kiểm tra lại trước khi lưu.",
-        extractBotWall: "Link mạng xã hội chặn đọc tự động — đã lưu link gốc & gợi ý tên từ URL.",
+        extractSuccess: "Đã trích xuất thông tin thành công!",
+        extractBotWall: "Link mạng xã hội đã lưu link gốc & bóc tách tên từ URL.",
         extractFallback: "Không thể lấy tự động — vui lòng bổ sung tên và địa chỉ bên dưới.",
-        extractUntrustedDomain: "Tên miền lạ không nằm trong danh sách tự động cào nội dung — đã lưu link gốc, mời bạn tự nhập tên quán.",
+        extractUntrustedDomain: "Tên miền lạ — đã lưu link gốc, mời bạn tự nhập tên quán.",
         extractInvalidUrl: "Vui lòng dán đường link hợp lệ (http:// hoặc https://).",
-        extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung (18+ / cá độ / bạo lực) nên đã bị chặn.",
+        extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung nên đã bị chặn.",
         fieldName: "Tên địa điểm *",
         namePlaceholder: "VD: Cà phê Giảng, Cháo Sườn Bà Lợi Còng...",
         fieldDistrict: "Quận / Huyện",
@@ -879,9 +818,9 @@
         photoGalleryTitle: "Bộ sưu tập ảnh",
         uploadPhotosBtn: "+ Chọn nhiều ảnh từ máy",
         uploadingPhotosBtn: "Đang kiểm duyệt & tối ưu...",
-        photoBlockedToast: (n) => `Đã chặn ${n} ảnh vi phạm tiêu chuẩn an toàn (18+ hoặc máu me/kinh dị).`,
-        contentBlockedToast: "Nội dung hoặc liên kết chứa từ khóa không phù hợp (18+ / cá độ / máu me), không thể lưu.",
-        photoHint: "Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP siêu nhẹ.",
+        photoBlockedToast: (n) => `Đã chặn ${n} ảnh vi phạm tiêu chuẩn an toàn.`,
+        contentBlockedToast: "Nội dung hoặc liên kết chứa từ khóa không phù hợp, không thể lưu.",
+        photoHint: "Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP.",
         coverBadge: "Ảnh bìa",
         setCoverBtn: "Làm bìa",
         fieldStatus: "Trạng thái",
@@ -918,9 +857,9 @@
         toastSaved: "Đã lưu vào bản đồ của bạn!",
         toastUpdated: "Đã cập nhật địa điểm!",
         toastDeleted: "Đã xóa địa điểm!",
-        errPayloadTooLarge: (mb) => `Dung lượng dữ liệu (${mb} MB) vượt ngưỡng an toàn 900 KB. Hãy xóa bớt 1-2 ảnh tải lên!`,
-        errPermission: "Dữ liệu vi phạm bộ lọc nội dung hoặc không có quyền ghi vào hệ thống.",
-        errDocLimit: "Dữ liệu vượt quá giới hạn 1 MB của hệ thống. Hãy giảm số lượng ảnh.",
+        errPayloadTooLarge: (mb) => `Dung lượng dữ liệu (${mb} MB) vượt ngưỡng an toàn. Hãy xóa bớt ảnh!`,
+        errPermission: "Dữ liệu vi phạm bộ lọc hoặc không có quyền ghi.",
+        errDocLimit: "Dữ liệu vượt quá giới hạn hệ thống.",
         errNetwork: "Lưu thất bại do lỗi mạng. Vui lòng thử lại."
       },
       en: {
@@ -992,12 +931,12 @@
         extractBtn: "Extract",
         extractingBtn: "Reading...",
         extractHintDefault: "Auto-detects name, address, district & category",
-        extractSuccess: "Extracted info successfully! Please review before saving.",
+        extractSuccess: "Extracted info successfully!",
         extractBotWall: "Social link blocked auto-read — saved original URL & parsed name from slug.",
         extractFallback: "Unable to auto-extract — please enter details manually.",
-        extractUntrustedDomain: "Unverified domain skipped for auto-scraping — saved original link, please type the place name.",
+        extractUntrustedDomain: "Unverified domain skipped for auto-scraping — saved original link.",
         extractInvalidUrl: "Please paste a valid URL (http:// or https://).",
-        extractBlocked: "Blocked: Link violates content safety policy (adult / gambling / gore).",
+        extractBlocked: "Blocked: Link violates content safety policy.",
         fieldName: "Place Name *",
         namePlaceholder: "e.g. Giang Cafe, Bun Cha Hang Quat...",
         fieldDistrict: "District",
@@ -1007,9 +946,9 @@
         photoGalleryTitle: "Photo Gallery",
         uploadPhotosBtn: "+ Upload Photos",
         uploadingPhotosBtn: "Scanning & optimizing...",
-        photoBlockedToast: (n) => `Blocked ${n} image(s) due to adult or gore/violence policy.`,
-        contentBlockedToast: "Blocked: Text or URL contains prohibited adult/gambling/gore content.",
-        photoHint: "All uploaded photos are scanned for adult & gore content before WebP optimization.",
+        photoBlockedToast: (n) => `Blocked ${n} image(s) due to safety policy.`,
+        contentBlockedToast: "Blocked: Text or URL contains prohibited content.",
+        photoHint: "All uploaded photos are scanned for safety before WebP optimization.",
         coverBadge: "Cover",
         setCoverBtn: "Set cover",
         fieldStatus: "Status",
@@ -1042,13 +981,13 @@
         lightboxCounter: (i, total) => `Photo ${i} of ${total}`,
         deleteModalTitle: "Delete this place?",
         confirmDelete: "This will permanently remove the place from your personal map.",
-        toastCopied: "Place details copied — ready to share!",
+        toastCopied: "Place details copied!",
         toastSaved: "Saved to your map!",
         toastUpdated: "Place updated!",
         toastDeleted: "Place deleted!",
-        errPayloadTooLarge: (mb) => `Total size (${mb} MB) exceeds the 900 KB safety limit. Remove 1-2 uploaded photos!`,
+        errPayloadTooLarge: (mb) => `Total size (${mb} MB) exceeds safety limit. Remove 1-2 uploaded photos!`,
         errPermission: "Invalid content or insufficient write permissions.",
-        errDocLimit: "Data exceeds the 1 MB document limit. Please reduce uploaded photos.",
+        errDocLimit: "Data exceeds system limit.",
         errNetwork: "Save failed due to network error. Please try again."
       },
       zh: {
@@ -1064,7 +1003,7 @@
         logout: "退出登录",
         exit: "退出",
         gateTitle: "您的专属河内探索地图",
-        gateDesc: "轻松收藏心仪的咖啡馆、地道小吃与旅行照片。每个账号拥有独立私密空间，电脑与手机实时同步。",
+        gateDesc: "轻松收藏心仪的咖啡馆、地道小吃与旅行照片。电脑与手机实时同步。",
         continueGoogle: "使用 Google 账号继续",
         heroTitle: "河内探索之旅",
         progressLabel: "清单打卡进度",
@@ -1120,12 +1059,12 @@
         extractBtn: "提取信息",
         extractingBtn: "读取中...",
         extractHintDefault: "自动识别店名、地址、所属郡区及分类",
-        extractSuccess: "提取成功！保存前请核对信息。",
-        extractBotWall: "社交平台限制自动抓取 — 已保存原链接并从网址提取名称。",
+        extractSuccess: "提取成功！",
+        extractBotWall: "社交平台限制自动抓取 — 已保存原链接。",
         extractFallback: "无法自动提取 — 请在下方手动输入详情。",
-        extractUntrustedDomain: "非白名单域名已跳过自动抓取 — 已保存原链接，请手动输入地点名称。",
+        extractUntrustedDomain: "非白名单域名 — 已保存原链接。",
         extractInvalidUrl: "请输入有效的网址（http:// 或 https://）。",
-        extractBlocked: "该链接包含成人、赌博或血腥暴力违规内容，已被系统拦截。",
+        extractBlocked: "该链接包含违规内容，已被系统拦截。",
         fieldName: "地点名称 *",
         namePlaceholder: "例如：Giang 鸡蛋咖啡、三十六行街烤肉米线...",
         fieldDistrict: "所属郡 / 县",
@@ -1135,9 +1074,9 @@
         photoGalleryTitle: "地点相册",
         uploadPhotosBtn: "+ 从本地选择多张照片",
         uploadingPhotosBtn: "正在安全审核与优化...",
-        photoBlockedToast: (n) => `已拦截 ${n} 张不符合安全规范（成人或血腥暴力）的图片。`,
-        contentBlockedToast: "内容或链接包含成人/赌博/血腥违规信息，无法保存。",
-        photoHint: "所有上传图片均经过成人及血腥暴力安全审核并自动优化为轻量 WebP 格式。",
+        photoBlockedToast: (n) => `已拦截 ${n} 张不符合安全规范的图片。`,
+        contentBlockedToast: "内容或链接包含违规信息，无法保存。",
+        photoHint: "所有上传图片均经过安全审核并自动优化为轻量 WebP 格式。",
         coverBadge: "封面",
         setCoverBtn: "设为封面",
         fieldStatus: "打卡状态",
@@ -1156,7 +1095,7 @@
         fieldRating: "评分 (1-5 星)",
         fieldFavorite: "❤️ 设为最爱私藏",
         fieldNote: "备注 / 必点推荐",
-        notePlaceholder: "例如：推荐热鸡蛋咖啡，建议早上8点左右去人较少...",
+        notePlaceholder: "例如：推荐热鸡蛋咖啡，建议早上8点左右去...",
         cancelBtn: "取消",
         saveBtn: "保存地点",
         cardVisited: "✅ 已去过",
@@ -1170,13 +1109,13 @@
         lightboxCounter: (i, total) => `第 ${i} / ${total} 张`,
         deleteModalTitle: "确定删除该地点吗？",
         confirmDelete: "此操作将从您的私人地图中永久删除该地点。",
-        toastCopied: "已复制地点详情 — 快分享给朋友吧！",
+        toastCopied: "已复制地点详情！",
         toastSaved: "已保存到您的地图！",
         toastUpdated: "地点信息已更新！",
         toastDeleted: "已删除该地点！",
-        errPayloadTooLarge: (mb) => `总数据量 (${mb} MB) 超过 900 KB 安全阈值，请删除 1-2 张本地上传图片！`,
+        errPayloadTooLarge: (mb) => `总数据量 (${mb} MB) 超过安全阈值，请删除 1-2 张图片！`,
         errPermission: "内容不合规或无写入权限。",
-        errDocLimit: "数据超过系统 1 MB 限制，请减少上传图片数量。",
+        errDocLimit: "数据超过系统限制。",
         errNetwork: "网络异常导致保存失败，请重试。"
       }
     };
@@ -1187,7 +1126,6 @@
       return typeof val === "function" ? val(...args) : val;
     }
 
-    // --- Custom Rounded Select Component ---
     function initCustomSelects() {
       document.querySelectorAll("select[data-custom-select]").forEach((sel) => {
         if (sel.dataset.customized === "true") return;
@@ -1213,12 +1151,10 @@
         trigger.addEventListener("click", (e) => {
           e.stopPropagation();
           const isHidden = menu.classList.contains("hidden") || menu.style.display === "none";
-          
           document.querySelectorAll(".custom-select-menu").forEach((m) => {
             m.classList.add("hidden");
             m.style.display = "none";
           });
-
           if (isHidden) {
             menu.classList.remove("hidden");
             menu.style.display = "block";
@@ -1273,7 +1209,6 @@
       });
     });
 
-    // --- Language & Theme ---
     window.changeLanguage = function(lang) {
       currentLang = lang;
       localStorage.setItem("hanoi_lang", lang);
@@ -1360,33 +1295,12 @@
       document.getElementById("themeIcon").textContent = isDark ? "☀️" : "🌙";
     };
 
-    // --- Category Themes & Sample Data ---
     const categoryThemes = {
-      "Cà phê & Trà": {
-        banner: "from-amber-500 via-yellow-600 to-orange-700",
-        emoji: "☕",
-        bgDecor: "☕"
-      },
-      "Ẩm thực": {
-        banner: "from-orange-500 via-rose-500 to-red-600",
-        emoji: "🍜",
-        bgDecor: "🥢"
-      },
-      "Di tích & Bảo tàng": {
-        banner: "from-indigo-600 via-blue-600 to-cyan-700",
-        emoji: "🏛️",
-        bgDecor: "🏯"
-      },
-      "Dạo chơi & Check-in": {
-        banner: "from-emerald-500 via-teal-600 to-cyan-700",
-        emoji: "🌿",
-        bgDecor: "📸"
-      },
-      "Nightlife & Bar": {
-        banner: "from-purple-600 via-fuchsia-600 to-pink-600",
-        emoji: "🍸",
-        bgDecor: "✨"
-      }
+      "Cà phê & Trà": { banner: "from-amber-500 via-yellow-600 to-orange-700", emoji: "☕", bgDecor: "☕" },
+      "Ẩm thực": { banner: "from-orange-500 via-rose-500 to-red-600", emoji: "🍜", bgDecor: "🥢" },
+      "Di tích & Bảo tàng": { banner: "from-indigo-600 via-blue-600 to-cyan-700", emoji: "🏛️", bgDecor: "🏯" },
+      "Dạo chơi & Check-in": { banner: "from-emerald-500 via-teal-600 to-cyan-700", emoji: "🌿", bgDecor: "📸" },
+      "Nightlife & Bar": { banner: "from-purple-600 via-fuchsia-600 to-pink-600", emoji: "🍸", bgDecor: "✨" }
     };
 
     const samplePlaces = [
@@ -1440,7 +1354,6 @@
       }
     ];
 
-    // --- Hybrid Image Pipeline ---
     function isCloudinaryEnabled() {
       return Boolean(CLOUDINARY_CONFIG.cloudName && CLOUDINARY_CONFIG.uploadPreset);
     }
@@ -1450,7 +1363,6 @@
       formData.append("file", file);
       formData.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
       formData.append("folder", "hanoi_wanderlist");
-
       const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`, {
         method: "POST",
         body: formData
@@ -1483,9 +1395,7 @@
             }
             if (dataUrl.length > 190000) {
               const fallbackUrl = canvas.toDataURL("image/webp", 0.5);
-              dataUrl = fallbackUrl.startsWith("data:image/webp")
-                ? fallbackUrl
-                : canvas.toDataURL("image/jpeg", 0.5);
+              dataUrl = fallbackUrl.startsWith("data:image/webp") ? fallbackUrl : canvas.toDataURL("image/jpeg", 0.5);
             }
             resolve(dataUrl);
           };
@@ -1540,7 +1450,6 @@
           modalPhotos.push(resultUrl);
           renderModalPhotoPreview();
         } catch (err) {
-          console.error("Image process error:", err);
           showToast(t("errNetwork"), "error");
         }
       }
@@ -1585,7 +1494,6 @@
       `).join("");
     }
 
-    // --- Lightbox Viewer ---
     window.openLightbox = function(placeId, startIndex = 0) {
       const place = allPlaces.find((p) => p.id === placeId);
       const safeImgs = (place?.images || []).filter(isSafeUrl);
@@ -1639,12 +1547,10 @@
       }
     });
 
-    // --- Auth & Firestore Sync ---
     window.loginWithGoogle = async function() {
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
-        console.error("Auth error:", err);
         showToast("Auth error: " + (err.code || err.message), "error");
       }
     };
@@ -1705,7 +1611,6 @@
         renderDistrictChart();
         window.renderPlaces();
       }, (error) => {
-        console.error("Firestore error:", error);
         setSyncBadge("error", t("syncError"));
       });
     }
@@ -1724,7 +1629,6 @@
       dot.className = `w-1.5 h-1.5 rounded-full ${dotColors[state] || "bg-slate-400"}`;
     }
 
-    // --- Dashboard & Analytics ---
     function updateStats() {
       const total = allPlaces.length;
       const visited = allPlaces.filter((p) => p.status === "visited").length;
@@ -1783,7 +1687,6 @@
       }).join("");
     }
 
-    // --- Filters, View Switcher & Random Picker ---
     window.setViewMode = function(mode) {
       currentViewMode = mode;
       const activeCls = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 cursor-pointer whitespace-nowrap";
@@ -1842,7 +1745,6 @@
       await updateDoc(doc(db, "hanoi_places", id), { favorite: !currentFav });
     };
 
-    // --- Hardened Extractor & Comprehensive District Keywords ---
     const districtKeywords = [
       { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng", "hàng bông", "hàng gai", "ngõ trạm", "nguyễn thái học", "hàng quạt", "đồng xuân", "trần hưng đạo", "tràng thi", "hàng bài", "hàng da"] },
       { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch", "vạn bảo", "vạn phúc", "liễu giai", "đào tấn", "nguyễn chí thanh"] },
@@ -1869,6 +1771,22 @@
       } catch (e) {
         return str.replace(/\+/g, " ").trim();
       }
+    }
+
+    function parsePlaceFromUrl(urlStr) {
+      if (!urlStr) return null;
+      try {
+        const decoded = decodeURIComponent(urlStr);
+        const match = decoded.match(/\/maps\/(?:place|search)\/([^\/@\?]+)/i) ||
+                      urlStr.match(/\/maps\/(?:place|search)\/([^\/@\?]+)/i);
+        if (match && match[1]) {
+          let name = match[1].replace(/\+/g, ' ').replace(/%20/g, ' ');
+          try { name = decodeURIComponent(name); } catch(e){}
+          name = name.replace(/\s*[-–|·]\s*Google Maps.*/i, '').trim();
+          if (name && !isJunkBotTitle(name)) return name;
+        }
+      } catch(e){}
+      return null;
     }
 
     function detectDistrict(text) {
@@ -1928,47 +1846,10 @@
       return "";
     }
 
-    async function fetchHtmlWithProxies(targetUrl) {
-      const proxies = [
-        async (url) => {
-          const res = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
-          if (!res.ok) throw new Error("corsproxy failed");
-          const html = await res.text();
-          return { html, finalUrl: url };
-        },
-        async (url) => {
-          const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
-          if (!res.ok) throw new Error("allorigins failed");
-          const data = await res.json();
-          return { html: data.contents || "", finalUrl: data.status?.url || url };
-        },
-        async (url) => {
-          const res = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`);
-          if (!res.ok) throw new Error("codetabs failed");
-          const html = await res.text();
-          return { html, finalUrl: url };
-        }
-      ];
-
-      for (const proxyFn of proxies) {
-        try {
-          const result = await Promise.race([
-            proxyFn(targetUrl),
-            new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 4500))
-          ]);
-          if (result && result.html && result.html.length > 250) {
-            return result;
-          }
-        } catch (e) {
-          console.warn("Proxy attempt failed:", e);
-        }
-      }
-      return null;
-    }
-
     window.extractFromUrl = async function() {
       let urlInput = document.getElementById("sourceUrlInput").value.trim();
       const btn = document.getElementById("extractBtn");
+      
       if (!urlInput || !/^https?:\/\//i.test(urlInput)) {
         setExtractStatus(t("extractInvalidUrl"), "error");
         return;
@@ -1999,97 +1880,102 @@
 
       let extractedTitle = "";
       let extractedAddress = "";
-      let extractedDesc = "";
       let extractedImage = "";
+      let resolvedUrl = urlInput;
 
-      // Step 1: Attempt HTML fetching via multi-tier CORS proxies
-      const proxyResult = await fetchHtmlWithProxies(urlInput);
-      if (proxyResult) {
-        const { html, finalUrl } = proxyResult;
-
-        const ogTitle = extractMetaContent(html, "og:title");
-        const ogDesc = extractMetaContent(html, "og:description");
-        const ogImg = extractMetaContent(html, "og:image");
-        const docTitleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-        const docTitle = docTitleMatch ? docTitleMatch[1] : "";
-
-        const rawString = ogTitle || docTitle || ogDesc;
-
-        if (rawString) {
-          const cleanedStr = cleanAndDecodeText(rawString)
-            .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
-            .trim();
-
-          if (cleanedStr.includes(" · ")) {
-            const parts = cleanedStr.split(" · ");
-            extractedTitle = parts[0].trim();
-            extractedAddress = parts.slice(1).join(" · ").trim();
-          } else if (cleanedStr.includes(" - ")) {
-            const parts = cleanedStr.split(" - ");
-            const lastPart = parts[parts.length - 1].trim();
-            if (/(phố|đường|ngõ|ngách|số|p\.|q\.|hà nội|quận|phường)/i.test(lastPart)) {
-              extractedAddress = lastPart;
-              extractedTitle = parts.slice(0, parts.length - 1).join(" - ").trim();
-            } else {
-              extractedTitle = cleanedStr;
-            }
-          } else {
-            extractedTitle = cleanedStr;
-          }
-        }
-
-        if (ogDesc && !extractedAddress) {
-          const addrMatch = ogDesc.match(/(\d+[\w\s\/,-]+(?:Phố|Đường|Ngõ|Ngách|Hàng|Phường|Quận|Hà Nội|P\.|Q\.)[\w\s/,-]*)/i);
-          if (addrMatch) extractedAddress = addrMatch[0].trim();
-        }
-
-        if (ogImg && isSafeUrl(ogImg) && !ogImg.includes("google_maps_logo")) {
-          extractedImage = ogImg;
-        }
-
-        if (finalUrl && finalUrl.includes("/maps/place/")) {
-          const match = finalUrl.match(/\/maps\/place\/([^\/\?]+)/);
-          if (match && match[1]) {
-            const rawPlace = cleanAndDecodeText(match[1]);
-            const parts = rawPlace.split(",").map(s => s.trim());
-            if (!extractedTitle) extractedTitle = parts[0];
-            if (parts.length > 1 && !extractedAddress) extractedAddress = parts.slice(1).join(", ");
-          }
-        }
+      // 1. Phân giải tên trực tiếp nếu là URL dài
+      const directName = parsePlaceFromUrl(urlInput);
+      if (directName) {
+        extractedTitle = directName;
       }
 
-      // Step 2: Microlink Fallback if title is still empty
-      if (!extractedTitle) {
+      // 2. Phân giải link ngắn maps.app.goo.gl bằng AllOrigins
+      if (!extractedTitle || urlInput.includes("goo.gl")) {
         try {
-          const apiRes = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`);
-          if (apiRes.ok) {
-            const json = await apiRes.json();
-            if (json.status === "success" && json.data) {
-              let mTitle = json.data.title || "";
-              mTitle = cleanAndDecodeText(mTitle)
-                .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
-                .trim();
+          const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(urlInput)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.status && data.status.url) {
+              resolvedUrl = data.status.url;
+            }
+            if (data.contents) {
+              const html = data.contents;
+              const ogTitle = extractMetaContent(html, "og:title");
+              const ogDesc = extractMetaContent(html, "og:description");
+              const ogImg = extractMetaContent(html, "og:image");
 
-              if (!isJunkBotTitle(mTitle)) {
-                if (mTitle.includes(" · ")) {
-                  const parts = mTitle.split(" · ");
+              const rawString = ogTitle || ogDesc;
+              if (rawString) {
+                const cleanedStr = cleanAndDecodeText(rawString)
+                  .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
+                  .trim();
+
+                if (cleanedStr.includes(" · ")) {
+                  const parts = cleanedStr.split(" · ");
                   extractedTitle = parts[0].trim();
                   extractedAddress = parts.slice(1).join(" · ").trim();
+                } else if (cleanedStr.includes(" - ")) {
+                  const parts = cleanedStr.split(" - ");
+                  const lastPart = parts[parts.length - 1].trim();
+                  if (/(phố|đường|ngõ|ngách|số|p\.|q\.|hà nội|quận|phường)/i.test(lastPart)) {
+                    extractedAddress = lastPart;
+                    extractedTitle = parts.slice(0, parts.length - 1).join(" - ").trim();
+                  } else {
+                    extractedTitle = cleanedStr;
+                  }
                 } else {
-                  extractedTitle = mTitle;
+                  extractedTitle = cleanedStr;
                 }
               }
-              if (!extractedImage && json.data.image?.url && isSafeUrl(json.data.image.url)) {
-                extractedImage = json.data.image.url;
+              if (ogImg && isSafeUrl(ogImg) && !ogImg.includes("google_maps_logo")) {
+                extractedImage = ogImg;
               }
             }
           }
         } catch (e) {
-          console.warn("Microlink fallback error:", e);
+          console.warn("Allorigins attempt failed:", e);
+        }
+
+        // 3. Phân giải qua Microlink nếu chưa lấy được tên
+        if (!extractedTitle) {
+          try {
+            const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`);
+            if (res.ok) {
+              const json = await res.json();
+              if (json.status === "success" && json.data) {
+                if (json.data.url) resolvedUrl = json.data.url;
+                let mTitle = json.data.title || "";
+                mTitle = cleanAndDecodeText(mTitle)
+                  .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
+                  .trim();
+                if (!isJunkBotTitle(mTitle) && mTitle) {
+                  if (mTitle.includes(" · ")) {
+                    const parts = mTitle.split(" · ");
+                    extractedTitle = parts[0].trim();
+                    extractedAddress = parts.slice(1).join(" · ").trim();
+                  } else {
+                    extractedTitle = mTitle;
+                  }
+                }
+                if (!extractedImage && json.data.image?.url && isSafeUrl(json.data.image.url)) {
+                  extractedImage = json.data.image.url;
+                }
+              }
+            }
+          } catch (e) {
+            console.warn("Microlink attempt failed:", e);
+          }
+        }
+
+        // 4. Giải mã tên địa điểm trực tiếp từ đường dẫn URL đã được phình to (Redirect Slug Fallback)
+        if (!extractedTitle && resolvedUrl) {
+          const nameFromResolved = parsePlaceFromUrl(resolvedUrl);
+          if (nameFromResolved) {
+            extractedTitle = nameFromResolved;
+          }
         }
       }
 
-      // Post-Processing & Validation
       if (extractedAddress) {
         extractedAddress = cleanAndDecodeText(extractedAddress)
           .replace(/,?\s*(Việt Nam|Vietnam)\s*$/i, "")
@@ -2097,7 +1983,7 @@
           .trim();
       }
 
-      const fullCombinedText = `${extractedTitle} ${extractedAddress} ${extractedDesc}`;
+      const fullCombinedText = `${extractedTitle} ${extractedAddress}`;
 
       if (isBlockedContent(fullCombinedText)) {
         document.getElementById("sourceUrlInput").value = "";
@@ -2136,7 +2022,6 @@
       btn.textContent = t("extractBtn");
     };
 
-    // --- Render Cards ---
     function buildCardHtml(p) {
       const isVisited = p.status === "visited";
       const theme = categoryThemes[p.category] || categoryThemes["Dạo chơi & Check-in"];
@@ -2351,7 +2236,6 @@
       }
     };
 
-    // --- Modal & CRUD Operations ---
     window.openModal = function() {
       if (!currentUser) return;
       document.getElementById("placeForm").reset();
@@ -2450,7 +2334,6 @@
           showToast(t("toastSaved"));
         }
       } catch (err) {
-        console.error("Firestore Save Error:", err);
         setSyncBadge("error", t("syncError"));
         if (err.code === "permission-denied") {
           showToast(t("errPermission"), "error");
@@ -2494,7 +2377,6 @@
         await deleteDoc(doc(db, "hanoi_places", targetId));
         showToast(t("toastDeleted"));
       } catch (err) {
-        console.error("Delete Error:", err);
         showToast(t("errPermission"), "error");
       }
     };
@@ -2522,7 +2404,6 @@
       }, 3200);
     }
 
-    // Boot
     initCustomSelects();
     applyTranslations();
   </script>
