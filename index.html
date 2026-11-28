@@ -620,30 +620,39 @@
       return url;
     }
 
-    // --- Multi-Layer Content Safety Gatekeeper ---
-    function normalizeTextForFilter(str) {
-      if (!str) return "";
-      return String(str)
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/[^a-z0-9.+]+/g, " ")
-        .trim();
-    }
-
+    // --- Synchronized Whitelist & Word Filtering (Option 2 Alignment) ---
     const TRUSTED_EXTRACT_DOMAINS = [
-      "google.com", "google.com.vn", "goo.gl", "maps.app.goo.gl",
-      "foody.vn", "shopeefood.vn", "now.vn",
-      "tripadvisor.com", "tripadvisor.com.vn",
-      "tiktok.com", "facebook.com", "fb.watch", "instagram.com", "threads.net",
-      "youtube.com", "youtu.be",
-      "klook.com", "traveloka.com", "vinpearl.com", "mia.vn",
-      "vnexpress.net", "kenh14.vn", "dantri.com.vn", "thanhnien.vn",
-      "tuoitre.vn", "vietnamnet.vn", "hanoimoi.vn"
+      'google.com',
+      'maps.google.com',
+      'goo.gl',
+      'maps.app.goo.gl',
+      'foody.vn',
+      'shopeefood.vn',
+      'tiktok.com',
+      'facebook.com',
+      'fb.watch',
+      'instagram.com',
+      'youtube.com',
+      'youtu.be'
     ];
 
+    const BAD_WORDS_REGEX = new RegExp(
+      '\\b(' +
+      'viet69|gaigu|checkerviet|rphang|lauxanh|thiendia|heovl|vlxx|sextop|phe18|xemsex|hentaivn|pornhub|xvideos|xnxx|onlyfans|hentai|nsfw|porn|xxx|jav|' +
+      'chịch|địt|lồn|cặc|buồi|xuất tinh|thủ dâm|làm tình|khiêu dâm|kích dục|gái gọi|loạn luân|hiếp dâm|cưỡng hiếp|' +
+      'kubet|fb88|w88|8xbet|hi88|jun88|tai xiu|tài xỉu|ca do|cá độ|nha cai|nhà cái|' +
+      'bestgore|kaotic|theync|liveleak|crazyshit|mau me|máu me|chem giet|chém giết|xac chet|xác chết|beheading|gore' +
+      ')\\b',
+      'i'
+    );
+
+    function isCleanText(text) {
+      if (!text) return true;
+      return !BAD_WORDS_REGEX.test(text);
+    }
+
     function isTrustedExtractDomain(rawUrl) {
+      if (!rawUrl) return false;
       try {
         const hostname = new URL(rawUrl.trim()).hostname.toLowerCase();
         return TRUSTED_EXTRACT_DOMAINS.some((domain) => hostname === domain || hostname.endsWith("." + domain));
@@ -652,63 +661,9 @@
       }
     }
 
-    const BLOCKED_TLDS = [".xxx", ".porn", ".sex", ".adult", ".cam", ".cams", ".sexy"];
-
-    const BLOCKED_BRAND_FRAGMENTS = [
-      "pornhub", "xvideos", "xnxx", "xhamster", "redtube", "youporn", "tube8",
-      "brazzers", "bangbros", "realitykings", "naughtyamerica", "onlyfans", "fansly",
-      "manyvids", "chaturbate", "stripchat", "bongacams", "livejasmin", "myfreecams",
-      "camsoda", "spankbang", "eporner", "hqporner", "beeg", "tnaflix", "drtuber",
-      "rule34", "nhentai", "hanime", "hentaihaven", "hentaivn", "heovl", "vlxx", "sextop",
-      "thiendia", "javhd", "missav", "supjav", "jable", "avgle",
-      "viet69", "gaigu", "checkerviet", "rphang", "lauxanh", "phe18", "xemsex",
-      "kubet", "fb88", "w88", "m88", "188bet", "fun88", "789bet", "hi88", "jun88",
-      "new88", "shbet", "mb66", "f8bet", "8xbet", "sin88", "qh88", "mu88", "ae888",
-      "vn88", "bk8", "dafabet", "sbobet", "cmd368", "saba sports", "go88", "sunwin",
-      "rikvip", "hitclub", "iwinclub", "789club", "yo88", "manclub", "zowin", "taixiu",
-      "bestgore", "kaotic", "theync", "liveleak", "crazyshit", "documentingreality",
-      "goregrish", "seegore", "watchpeopledie"
-    ];
-
-    const BLOCKED_NORMALIZED_PHRASES = [
-      "porn", "xxx", "hentai", "nsfw", "18+", "jav", "erotic", "fetish", "bdsm",
-      "milf", "escort", "webcam sex", "live cam", "live sex", "free porn", "sex cam",
-      "chich", "xuat tinh", "thu dam", "lam tinh", "hiep dam", "loan luan",
-      "khieu dam", "kich duc", "sieu dam", "phim sex", "web sex",
-      "clip nong", "anh nong", "lo hang", "gai goi",
-      "ca do", "ca cuoc", "nha cai", "soi keo", "keo bong da", "keo nha cai",
-      "ty le keo", "tai xiu", "no hu", "ban ca doi thuong", "xoc dia", "lo de",
-      "danh bai doi thuong", "casino truc tuyen", "casino online", "sportsbook",
-      "gambling", "slot game", "betting",
-      "gore", "beheading", "decapitation", "dismember", "mutilation", "snuff",
-      "mau me", "kinh di", "chem giet", "xac chet", "tai nan giao thong",
-      "tu tu", "cat co", "dam chem", "giet nguoi", "tra tan", "kinh hoang"
-    ];
-
-    const BLOCKED_DIACRITIC_WORDS = [
-      "lồn", "cặc", "địt", "buồi", "dái"
-    ];
-
     function isBlockedContent(rawInput) {
       if (!rawInput) return false;
-      const lowerRaw = String(rawInput).toLowerCase();
-
-      try {
-        if (/^https?:\/\//i.test(lowerRaw.trim())) {
-          const hostname = new URL(lowerRaw.trim()).hostname;
-          if (BLOCKED_TLDS.some((tld) => hostname.endsWith(tld))) return true;
-        }
-      } catch {
-        // Ignore URL parse errors for plain text inputs
-      }
-
-      if (BLOCKED_BRAND_FRAGMENTS.some((brand) => lowerRaw.includes(brand))) return true;
-
-      const diacriticTokens = lowerRaw.replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/);
-      if (BLOCKED_DIACRITIC_WORDS.some((w) => diacriticTokens.includes(w))) return true;
-
-      const normalized = ` ${normalizeTextForFilter(rawInput)} `;
-      return BLOCKED_NORMALIZED_PHRASES.some((phrase) => normalized.includes(` ${phrase} `));
+      return BAD_WORDS_REGEX.test(String(rawInput));
     }
 
     // --- Engine A: NSFWJS Model (Only blocks explicit Porn/Hentai > 0.85 to avoid blocking portraits/selfies) ---
