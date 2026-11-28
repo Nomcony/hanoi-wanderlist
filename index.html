@@ -120,8 +120,21 @@
     /* Main Container */
     .container { max-width: 1240px; margin: 0 auto; padding: 20px; }
 
-    /* Auth Gate Banner */
+    /* Boot Loader (Prevents Login Flash on Reload) */
+    .boot-loader {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 80px 20px; color: var(--text-muted); gap: 12px; font-size: 14px;
+    }
+    .spinner {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 3px solid var(--border); border-top-color: var(--primary);
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Auth Gate Banner (Hidden by default until Firebase confirms signed-out) */
     .auth-banner {
+      display: none;
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 36px 24px; text-align: center;
       max-width: 520px; margin: 48px auto; box-shadow: var(--shadow-md);
@@ -333,8 +346,8 @@
 
     .extract-row { display: flex; gap: 8px; }
     .extract-status {
-      margin-top: 6px; font-size: 12px; padding: 6px 10px;
-      border-radius: 7px; display: none;
+      margin-top: 6px; font-size: 12px; padding: 7px 10px;
+      border-radius: 7px; display: none; line-height: 1.45;
     }
     .extract-status.show { display: block; }
     .extract-status.loading { background: rgba(37, 99, 235, 0.12); color: var(--accent); }
@@ -432,16 +445,20 @@
         <button class="btn btn-secondary" id="randomOpenBtn">🎲 <span data-i18n="randomBtn">Hôm nay đi đâu?</span></button>
         <button class="btn btn-primary" id="addPlaceBtn">+ <span data-i18n="addBtn">Thêm địa điểm</span></button>
 
-        <div id="authArea">
-          <button class="btn btn-secondary" id="loginBtn" data-i18n="loginGoogle">Đăng nhập Google</button>
-        </div>
+        <div id="authArea"></div>
       </div>
     </div>
   </header>
 
   <!-- Main Content -->
   <main class="container">
-    <!-- Auth Gate -->
+    <!-- Initial Auth Session Check Loader (No Login Screen Flash) -->
+    <div class="boot-loader" id="authBootLoader">
+      <div class="spinner"></div>
+      <span data-i18n="loadingSession">Đang đồng bộ phiên đăng nhập...</span>
+    </div>
+
+    <!-- Auth Gate (Only shown when explicitly signed out) -->
     <section class="auth-banner" id="authGate">
       <h2 data-i18n="welcomeTitle">Chào mừng đến với Hanoi Wanderlist</h2>
       <p data-i18n="welcomeDesc">Đăng nhập bằng tài khoản Google để đồng bộ danh sách quán ăn, cà phê và góc check-in Hà Nội của riêng bạn.</p>
@@ -666,28 +683,27 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-      signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence,
+      signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
       query, where, onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 🔴 GIỮ NGUYÊN 3 GIÁ TRỊ apiKey, messagingSenderId, appId TỪ FILE CŨ CỦA BẠN
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyC-Htw5JYoBaiWKocIPipXP0N9P2mQcm5I",
       authDomain: "hanoi-wanderlist.web.app",
       projectId: "hanoi-76f48",
       storageBucket: "hanoi-76f48.firebasestorage.app",
       messagingSenderId: "70645436776",
-      appId: "1:70645436776:web:de308db4debcb0ca9d46dd"
+      appId: "1:70645436776:web:de308db4debcb0ca9d46dd",
+      measurementId: "G-LD2YXVDBDQ"
     };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
@@ -695,13 +711,28 @@
     // CONSTANTS & I18N
     // =========================================================================
     const MAX_PHOTOS = 6;
-    const MAX_PAYLOAD_BYTES = 900 * 1024; // 900 KB limit (Firestore max = 1 MiB)
+    const MAX_PAYLOAD_BYTES = 900 * 1024;
     const COLLECTION_NAME = "hanoi_places";
 
     const DISTRICTS = [
       "Ba Đình", "Hoàn Kiếm", "Đống Đa", "Hai Bà Trưng",
       "Cầu Giấy", "Tây Hồ", "Thanh Xuân", "Hoàng Mai",
       "Long Biên", "Hà Đông", "Nam Từ Liêm", "Bắc Từ Liêm", "Khác"
+    ];
+
+    const DISTRICT_ALIASES = [
+      { district: "Hoàn Kiếm", patterns: [/hoàn kiếm/i, /hoan\s*kiem/i, /phố cổ/i, /pho\s*co/i, /hồ gươm/i, /ho\s*guom/i, /hàng điếu/i, /hàng mã/i, /hàng buồm/i, /tạ hiện/i, /tràng tiền/i, /lý thường kiệt/i, /hai bà trưng,\s*hoàn kiếm/i] },
+      { district: "Ba Đình", patterns: [/ba đình/i, /ba\s*dinh/i, /hoàng diệu/i, /phan đình phùng/i, /điện biên phủ/i, /kim mã/i, /liễu giai/i, /đội cấn/i, /quán thánh/i, /giảng võ/i, /trúc bạch/i] },
+      { district: "Đống Đa", patterns: [/đống đa/i, /dong\s*da/i, /chùa láng/i, /xã đàn/i, /tôn đức thắng/i, /nguyễn lương bằng/i, /tây sơn/i, /thái hà/i, /huỳnh thúc kháng/i, /khâm thiên/i, /ô chợ dừa/i] },
+      { district: "Hai Bà Trưng", patterns: [/hai bà trưng/i, /hai\s*ba\s*trung/i, /bà triệu/i, /phố huế/i, /bạch mai/i, /minh khai/i, /times city/i, /lê thanh nghị/i, /trần khát chân/i, /triệu việt vương/i, /bùi thị xuân/i] },
+      { district: "Cầu Giấy", patterns: [/cầu giấy/i, /cau\s*giay/i, /xuân thủy/i, /trần duy hưng/i, /trung hòa/i, /dịch vọng/i, /nghĩa tân/i, /tô hiệu/i, /hoàng quốc việt/i, /duy tân/i] },
+      { district: "Tây Hồ", patterns: [/tây hồ/i, /tay\s*ho/i, /hồ tây/i, /ho\s*tay/i, /trích sài/i, /thanh niên/i, /quảng an/i, /xuân diệu/i, /tô ngọc vân/i, /nhật tân/i, /lạc long quân/i, /thụy khuê/i, /lotte west lake/i] },
+      { district: "Thanh Xuân", patterns: [/thanh xuân/i, /thanh\s*xuan/i, /nguyễn trãi/i, /royal city/i, /lê văn lương/i, /nhân chính/i, /khương trung/i, /vũ trọng phụng/i] },
+      { district: "Hoàng Mai", patterns: [/hoàng mai/i, /hoang\s*mai/i, /linh đàm/i, /định công/i, /giải phóng/i, /tân mai/i, /kim đồng/i, /tam trinh/i] },
+      { district: "Long Biên", patterns: [/long biên/i, /long\s*bien/i, /aeon.*long biên/i, /ngọc lâm/i, /nguyễn văn cừ/i, /việt hưng/i, /gia lâm/i] },
+      { district: "Hà Đông", patterns: [/hà đông/i, /ha\s*dong/i, /văn quán/i, /mỗ lao/i, /tố hữu/i, /quang trung,\s*hà đông/i, /aeon.*hà đông/i] },
+      { district: "Nam Từ Liêm", patterns: [/nam từ liêm/i, /nam\s*tu\s*liem/i, /mỹ đình/i, /my\s*dinh/i, /mễ trì/i, /keangnam/i, /the manor/i, /smart city/i] },
+      { district: "Bắc Từ Liêm", patterns: [/bắc từ liêm/i, /bac\s*tu\s*liem/i, /cổ nhuế/i, /phạm văn đồng/i, /ngoại giao đoàn/i, /tây tựu/i] }
     ];
 
     const CATEGORIES = [
@@ -738,6 +769,7 @@
         addBtn: "Thêm địa điểm",
         loginGoogle: "Đăng nhập Google",
         logout: "Đăng xuất",
+        loadingSession: "Đang đồng bộ phiên đăng nhập...",
         welcomeTitle: "Chào mừng đến với Hanoi Wanderlist",
         welcomeDesc: "Đăng nhập bằng tài khoản Google để đồng bộ danh sách quán ăn, cà phê và góc check-in Hà Nội của riêng bạn.",
         overview: "Tổng quan",
@@ -792,19 +824,26 @@
         confirmDeleteMsg: "Bạn có chắc chắn muốn xóa địa điểm này không?",
         emptyList: "Chưa có địa điểm nào phù hợp bộ lọc hiện tại.",
         randomEmpty: "Không có địa điểm phù hợp để quay!",
-        extracting: "Đang phân tích liên kết...",
-        extractMapsSuccess: "Đã trích xuất tên địa điểm từ Google Maps!",
-        extractSuccess: "Đã lấy thông tin từ liên kết thành công!",
-        extractGarbage: "Nền tảng chặn tự động lấy tiêu đề (trả về trang đăng nhập/rác). Vui lòng nhập tay tên địa điểm.",
+        extracting: "Đang phân tích và bóc tách dữ liệu từ liên kết...",
+        extractFilledPrefix: "Đã tự động điền: ",
+        extractPartial: "Chỉ trích xuất được một phần thông tin. Bạn kiểm tra và bổ sung thêm nhé!",
+        extractGarbage: "Nền tảng chặn tự động lấy dữ liệu (trả về trang đăng nhập). Vui lòng nhập tay thông tin.",
         extractFail: "Không thể tự trích xuất từ link này. Bạn hãy nhập tên địa điểm thủ công.",
         invalidUrl: "URL không hợp lệ (chỉ hỗ trợ http:// hoặc https://).",
         maxPhotosReached: "Đã đạt giới hạn tối đa 6 ảnh cho mỗi địa điểm.",
         payloadTooLarge: "Tổng dung lượng dữ liệu vượt 900 KB. Hãy xóa bớt 1–2 ảnh trước khi lưu.",
         saveSuccess: "Đã lưu địa điểm!",
-        updateSuccess: "Đã cập nhật địa điểm!",
+        updateSuccess: "Đã cập nhật trạng thái & thông tin!",
         deleteSuccess: "Đã xóa địa điểm!",
-        permissionDenied: "Lỗi phân quyền Firestore (Missing or insufficient permissions). Hãy kiểm tra lại Rules và đăng nhập.",
-        genericError: "Đã xảy ra lỗi: "
+        permissionDenied: "Lỗi phân quyền Firestore. Hãy kiểm tra Firestore Rules và thử lại.",
+        genericError: "Đã xảy ra lỗi: ",
+        field_name: "Tên quán",
+        field_address: "Địa chỉ",
+        field_district: "Quận",
+        field_category: "Danh mục",
+        field_rating: "Đánh giá",
+        field_note: "Ghi chú",
+        field_photo: "Ảnh bìa"
       },
       en: {
         subtitle: "Save & explore Hanoi spots",
@@ -812,6 +851,7 @@
         addBtn: "Add place",
         loginGoogle: "Sign in with Google",
         logout: "Sign out",
+        loadingSession: "Restoring sign-in session...",
         welcomeTitle: "Welcome to Hanoi Wanderlist",
         welcomeDesc: "Sign in with Google to sync your personal list of Hanoi eateries, cafes, and photo spots.",
         overview: "Overview",
@@ -866,10 +906,10 @@
         confirmDeleteMsg: "Are you sure you want to delete this place?",
         emptyList: "No places match your current filters.",
         randomEmpty: "No matching places available to pick!",
-        extracting: "Analyzing link...",
-        extractMapsSuccess: "Extracted place name from Google Maps!",
-        extractSuccess: "Metadata extracted successfully!",
-        extractGarbage: "Platform blocked auto-title (returned login/bot wall). Please enter the name manually.",
+        extracting: "Analyzing and extracting fields from URL...",
+        extractFilledPrefix: "Auto-filled: ",
+        extractPartial: "Partially extracted from URL. Please review and complete remaining fields.",
+        extractGarbage: "Platform blocked auto-extraction (login wall). Please enter details manually.",
         extractFail: "Could not auto-extract from this URL. Please enter the place name manually.",
         invalidUrl: "Invalid URL (only http:// or https:// allowed).",
         maxPhotosReached: "Maximum limit of 6 photos per place reached.",
@@ -877,8 +917,15 @@
         saveSuccess: "Place saved!",
         updateSuccess: "Place updated!",
         deleteSuccess: "Place deleted!",
-        permissionDenied: "Firestore permission denied. Check Firestore Rules and sign-in status.",
-        genericError: "Error: "
+        permissionDenied: "Firestore permission denied. Check Firestore Rules and try again.",
+        genericError: "Error: ",
+        field_name: "Name",
+        field_address: "Address",
+        field_district: "District",
+        field_category: "Category",
+        field_rating: "Rating",
+        field_note: "Note",
+        field_photo: "Cover photo"
       },
       zh: {
         subtitle: "河内探店与打卡清单",
@@ -886,6 +933,7 @@
         addBtn: "添加地点",
         loginGoogle: "使用 Google 登录",
         logout: "退出登录",
+        loadingSession: "正在同步登录状态...",
         welcomeTitle: "欢迎使用 Hanoi Wanderlist",
         welcomeDesc: "使用 Google 账号登录，同步您的专属河内美食、咖啡馆和打卡地清单。",
         overview: "总览",
@@ -940,10 +988,10 @@
         confirmDeleteMsg: "确定要删除这个地点吗？",
         emptyList: "没有符合当前筛选条件的地点。",
         randomEmpty: "没有可供抽取的地点！",
-        extracting: "正在解析链接...",
-        extractMapsSuccess: "已从 Google 地图提取地点名称！",
-        extractSuccess: "链接信息提取成功！",
-        extractGarbage: "平台拦截了自动抓取（返回登录页）。请手动输入地点名称。",
+        extracting: "正在解析并提取链接信息...",
+        extractFilledPrefix: "已自动填充：",
+        extractPartial: "仅提取到部分信息，请检查并补充其余字段。",
+        extractGarbage: "平台拦截了自动抓取（返回登录页）。请手动输入信息。",
         extractFail: "无法自动提取此链接内容，请手动输入名称。",
         invalidUrl: "无效的链接（仅支持 http:// 或 https://）。",
         maxPhotosReached: "每个地点最多只能保存 6 张图片。",
@@ -951,8 +999,15 @@
         saveSuccess: "保存成功！",
         updateSuccess: "更新成功！",
         deleteSuccess: "删除成功！",
-        permissionDenied: "Firestore 权限不足，请检查安全规则或重新登录。",
-        genericError: "发生错误："
+        permissionDenied: "Firestore 权限不足，请检查安全规则后重试。",
+        genericError: "发生错误：",
+        field_name: "名称",
+        field_address: "地址",
+        field_district: "区域",
+        field_category: "分类",
+        field_rating: "评分",
+        field_note: "备注",
+        field_photo: "封面图"
       }
     };
 
@@ -961,18 +1016,19 @@
     // =========================================================================
     let currentLang = localStorage.getItem("hw_lang") || "vi";
     let currentUser = null;
+    let authResolved = false;
     let unsubscribePlaces = null;
     let places = [];
     let selectedCategory = "all";
     let viewMode = "grid";
     let modalRating = 0;
-    let modalPhotos = []; // Strictly capped at MAX_PHOTOS = 6
+    let modalPhotos = [];
     let lightboxImages = [];
     let lightboxIndex = 0;
     let pendingConfirmAction = null;
 
     // =========================================================================
-    // SECURITY & UTILITY HELPERS
+    // NORMALIZATION & SECURITY HELPERS
     // =========================================================================
     function t(key) {
       return (I18N[currentLang] && I18N[currentLang][key]) || I18N.vi[key] || key;
@@ -996,6 +1052,30 @@
         return true;
       }
       return false;
+    }
+
+    function normalizeCategory(rawCat) {
+      if (!rawCat || typeof rawCat !== "string") return "other";
+      const val = rawCat.trim().toLowerCase();
+      if (["food", "cafe", "checkin", "entertainment", "other"].includes(val)) return val;
+      if (/cà phê|cafe|coffee|trà|matcha|bakery|tiệm bánh/i.test(val)) return "cafe";
+      if (/ăn|quán|nhà hàng|food|phở|bún|cháo|lẩu|nướng/i.test(val)) return "food";
+      if (/check-in|checkin|chụp ảnh|bảo tàng|cảnh|sightseeing/i.test(val)) return "checkin";
+      if (/vui chơi|giải trí|entertainment|bar|pub|rạp/i.test(val)) return "entertainment";
+      return "other";
+    }
+
+    function normalizeImages(place) {
+      const list = [];
+      if (Array.isArray(place.images)) {
+        place.images.forEach((src) => {
+          if (isSafeUrl(src, true) && !list.includes(src)) list.push(src);
+        });
+      }
+      if (typeof place.image === "string" && isSafeUrl(place.image, true) && !list.includes(place.image)) {
+        list.unshift(place.image);
+      }
+      return list.slice(0, MAX_PHOTOS);
     }
 
     function showToast(message, type = "info") {
@@ -1040,31 +1120,221 @@
       return GARBAGE_TITLE_PATTERNS.some((rx) => rx.test(cleaned));
     }
 
-    function cleanExtractedTitle(raw) {
-      return raw
-        .replace(/\s*[|\-–•]\s*(TikTok|Instagram|Facebook|Threads|Google Maps|YouTube).*$/i, "")
-        .replace(/\s+on TikTok$/i, "")
-        .replace(/\s+trên TikTok$/i, "")
-        .trim();
-    }
-
     function detectDistrictFromText(text) {
       if (!text) return null;
-      const lower = text.toLowerCase();
-      for (const d of DISTRICTS) {
-        if (d !== "Khác" && lower.includes(d.toLowerCase())) return d;
+      for (const item of DISTRICT_ALIASES) {
+        if (item.patterns.some((rx) => rx.test(text))) {
+          return item.district;
+        }
       }
       return null;
     }
 
     function detectCategoryFromText(text) {
       if (!text) return null;
-      const lower = text.toLowerCase();
-      if (/\b(cà phê|cafe|coffee|matcha|trà sữa|trà chanh|roastery|latte)\b/i.test(lower)) return "cafe";
-      if (/\b(phở|bún|lẩu|nướng|quán ăn|nhà hàng|bánh mì|cơm|ốc|food|bistro|kitchen)\b/i.test(lower)) return "food";
-      if (/\b(check-in|bảo tàng|museum|hồ tây|hồ gươm|phố cổ|triển lãm|chụp ảnh)\b/i.test(lower)) return "checkin";
-      if (/\b(rạp|chiếu phim|khu vui chơi|boardgame|bar|pub|club|karaoke|bowling)\b/i.test(lower)) return "entertainment";
+      if (/\b(cà phê|cafe|coffee|coffee shop|espresso|matcha|trà sữa|trà chanh|roastery|latte|bakery|tiệm bánh)\b/i.test(text)) return "cafe";
+      if (/\b(phở|bún|cháo|lẩu|nướng|quán ăn|nhà hàng|bánh mì|bánh gà|cơm|ốc|food|restaurant|bistro|kitchen|eatery|noodle)\b/i.test(text)) return "food";
+      if (/\b(check-in|checkin|bảo tàng|museum|hồ tây|hồ gươm|phố cổ|triển lãm|chụp ảnh|vườn hoa|park|công viên)\b/i.test(text)) return "checkin";
+      if (/\b(rạp|chiếu phim|cinema|khu vui chơi|boardgame|workshop|bar|pub|club|karaoke|bowling|lounge)\b/i.test(text)) return "entertainment";
       return null;
+    }
+
+    // =========================================================================
+    // SMART URL PARSER (GOOGLE MAPS + TIKTOK / IG / FB / THREADS)
+    // =========================================================================
+    function extractAddressFromText(text) {
+      if (!text) return "";
+      const explicitMatch = text.match(/(?:📍|địa chỉ|đ\/c|add(?:ress)?)\s*[:\-–]?\s*([^\n|•#]{6,140})/i);
+      if (explicitMatch && explicitMatch[1]) {
+        return explicitMatch[1].trim().replace(/[.,;]+$/, "");
+      }
+      const streetMatch = text.match(/\b((?:số\s*)?\d+[A-Za-z0-9\/\-]*\s+(?:ngõ\s+\d+[A-Za-z0-9\/\-]*\s+)?(?:phố\s+|đường\s+)?[A-ZÀ-Ỹ][^\n|•#]{4,100}(?:Hà Nội|Hoàn Kiếm|Ba Đình|Đống Đa|Hai Bà Trưng|Cầu Giấy|Tây Hồ|Thanh Xuân|Hoàng Mai|Long Biên|Hà Đông|Từ Liêm)?)/);
+      if (streetMatch && streetMatch[1]) {
+        return streetMatch[1].trim().replace(/[.,;]+$/, "");
+      }
+      return "";
+    }
+
+    function parseExtractedMetadata(rawUrl, data, urlPlaceName = "") {
+      const result = {
+        name: "",
+        address: "",
+        district: "",
+        category: "",
+        rating: 0,
+        note: "",
+        imageUrl: ""
+      };
+
+      const rawTitle = (data?.title || "").trim();
+      const rawDesc = (data?.description || "").trim();
+      const isGoogleMaps = /google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(rawUrl);
+
+      if (isGoogleMaps) {
+        const titleParts = rawTitle.split(/\s*[·•]\s*/).map((s) => s.trim()).filter(Boolean);
+        if (titleParts.length > 0 && !isGarbageTitle(titleParts[0])) {
+          result.name = titleParts[0].replace(/\s*[-–]\s*Google Maps$/i, "").trim();
+        }
+        if (!result.name && urlPlaceName) {
+          result.name = urlPlaceName;
+        }
+        if (titleParts.length > 1) {
+          const possibleAddr = titleParts.slice(1).join(", ").replace(/\s*[-–]\s*Google Maps$/i, "").trim();
+          if (possibleAddr && !/^google maps$/i.test(possibleAddr)) {
+            result.address = possibleAddr;
+          }
+        }
+
+        const descParts = rawDesc.split(/\s*[·•]\s*/).map((s) => s.trim()).filter(Boolean);
+        const cleanNotes = [];
+        for (const part of descParts) {
+          const starMatch = part.match(/★/g);
+          if (starMatch && starMatch.length >= 1 && starMatch.length <= 5) {
+            result.rating = starMatch.length;
+            continue;
+          }
+          const catFromPart = detectCategoryFromText(part);
+          if (catFromPart && part.length <= 30) {
+            if (!result.category) result.category = catFromPart;
+            continue;
+          }
+          if (!result.address && (/\d/.test(part) || /hà nội|phố|đường|quận|phường/i.test(part))) {
+            result.address = part;
+            continue;
+          }
+          if (!isGarbageTitle(part) && part !== result.name) {
+            cleanNotes.push(part);
+          }
+        }
+        result.note = cleanNotes.join(" • ");
+      } else {
+        let cleanedTitle = rawTitle
+          .replace(/\s*[|\-–•]\s*(TikTok|Instagram|Facebook|Threads|YouTube).*$/i, "")
+          .replace(/\s+(on|trên)\s+TikTok$/i, "")
+          .replace(/^Instagram\s+photo\s+by\s+/i, "")
+          .trim();
+
+        const isAuthorOnlyTitle = /\s+(on|trên)\s+TikTok$/i.test(rawTitle) || /^@[a-z0-9._]+$/i.test(cleanedTitle);
+
+        if (!isGarbageTitle(cleanedTitle) && !isAuthorOnlyTitle) {
+          result.name = cleanedTitle;
+        } else if (rawDesc) {
+          const bracketMatch = rawDesc.match(/[【\[「]([^】\]」]{2,80})[】\]」]/);
+          if (bracketMatch) {
+            result.name = bracketMatch[1].trim();
+          } else {
+            const firstLine = rawDesc.split(/[\n.!?]/)[0].replace(/#\S+/g, "").trim();
+            if (firstLine && !isGarbageTitle(firstLine)) {
+              result.name = firstLine.slice(0, 120);
+            }
+          }
+        }
+
+        if (!result.name && urlPlaceName) {
+          result.name = urlPlaceName;
+        }
+
+        result.address = extractAddressFromText(`${rawTitle}\n${rawDesc}`);
+        if (rawDesc && !isGarbageTitle(rawDesc)) {
+          result.note = rawDesc.trim().slice(0, 500);
+        }
+      }
+
+      const fullCorpus = `${result.name} ${result.address} ${rawTitle} ${rawDesc}`;
+      result.district = detectDistrictFromText(fullCorpus) || "";
+      if (!result.category) {
+        result.category = detectCategoryFromText(fullCorpus) || "";
+      }
+
+      if (data?.image && isSafeUrl(data.image.url)) {
+        result.imageUrl = data.image.url;
+      }
+
+      return result;
+    }
+
+    async function extractFromUrl() {
+      const rawUrl = document.getElementById("placeUrl").value.trim();
+      if (!isSafeUrl(rawUrl)) {
+        showExtractStatus("error", t("invalidUrl"));
+        return;
+      }
+
+      const btn = document.getElementById("extractUrlBtn");
+      btn.disabled = true;
+      showExtractStatus("loading", t("extracting"));
+
+      let urlPlaceName = "";
+      const mapsPlaceMatch = rawUrl.match(/google\.[^/]+\/maps\/place\/([^/@?]+)/i);
+      if (mapsPlaceMatch && mapsPlaceMatch[1]) {
+        try {
+          const decoded = decodeURIComponent(mapsPlaceMatch[1].replace(/\+/g, " ")).trim();
+          if (!isGarbageTitle(decoded)) urlPlaceName = decoded;
+        } catch (_) {}
+      }
+
+      let apiData = null;
+      try {
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(rawUrl)}`);
+        const json = await res.json();
+        if (json.status === "success" && json.data) {
+          apiData = json.data;
+        }
+      } catch (err) {
+        console.warn("Microlink fetch failed:", err);
+      } finally {
+        btn.disabled = false;
+      }
+
+      if (!apiData && !urlPlaceName) {
+        showExtractStatus("warning", t("extractFail"));
+        return;
+      }
+
+      const parsed = parseExtractedMetadata(rawUrl, apiData, urlPlaceName);
+
+      if (!parsed.name && !parsed.address && !parsed.note && !parsed.imageUrl) {
+        showExtractStatus("warning", t("extractGarbage"));
+        return;
+      }
+
+      const filledFields = [];
+
+      if (parsed.name) {
+        document.getElementById("placeName").value = parsed.name.slice(0, 200);
+        filledFields.push(t("field_name"));
+      }
+      if (parsed.address) {
+        document.getElementById("placeAddress").value = parsed.address.slice(0, 300);
+        filledFields.push(t("field_address"));
+      }
+      if (parsed.district && DISTRICTS.includes(parsed.district)) {
+        document.getElementById("placeDistrict").value = parsed.district;
+        filledFields.push(`${t("field_district")} (${parsed.district})`);
+      }
+      if (parsed.category) {
+        document.getElementById("placeCategory").value = parsed.category;
+        filledFields.push(`${t("field_category")} (${t("cat_" + parsed.category)})`);
+      }
+      if (parsed.rating > 0) {
+        updateStarPicker(parsed.rating);
+        filledFields.push(`${t("field_rating")} (${parsed.rating}★)`);
+      }
+      if (parsed.note) {
+        document.getElementById("placeNote").value = parsed.note;
+        filledFields.push(t("field_note"));
+      }
+      if (parsed.imageUrl && modalPhotos.length < MAX_PHOTOS && !modalPhotos.includes(parsed.imageUrl)) {
+        modalPhotos.unshift(parsed.imageUrl);
+        renderModalPhotos();
+        filledFields.push(t("field_photo"));
+      }
+
+      if (filledFields.length > 0) {
+        showExtractStatus("success", `${t("extractFilledPrefix")}${filledFields.join(", ")}.`);
+      } else {
+        showExtractStatus("warning", t("extractPartial"));
+      }
     }
 
     // =========================================================================
@@ -1098,7 +1368,6 @@
             if (!dataUrl.startsWith("data:image/webp")) {
               dataUrl = canvas.toDataURL("image/jpeg", quality);
             }
-            // Adaptive step-down if single image exceeds ~220 KB
             if (dataUrl.length > 220 * 1024) {
               const lowerUrl = canvas.toDataURL("image/webp", 0.6);
               dataUrl = lowerUrl.startsWith("data:image/webp")
@@ -1134,7 +1403,7 @@
 
       populateSelectOptions();
       renderCategoryPills();
-      renderAuthArea();
+      if (authResolved) renderAuthArea();
       renderDashboard();
     }
 
@@ -1151,7 +1420,7 @@
       placeDist.value = DISTRICTS.includes(prevPlaceDist) ? prevPlaceDist : DISTRICTS[0];
 
       const placeCat = document.getElementById("placeCategory");
-      const prevPlaceCat = placeCat.value || "food";
+      const prevPlaceCat = normalizeCategory(placeCat.value || "food");
       placeCat.innerHTML = CATEGORIES.map((c) =>
         `<option value="${c.id}">${c.icon} ${escapeHtml(t("cat_" + c.id))}</option>`
       ).join("");
@@ -1176,7 +1445,7 @@
     }
 
     // =========================================================================
-    // AUTHENTICATION
+    // AUTHENTICATION (PERSISTENT SESSION WITHOUT LOGIN FLASH)
     // =========================================================================
     async function handleGoogleLogin() {
       try {
@@ -1192,6 +1461,10 @@
 
     function renderAuthArea() {
       const authArea = document.getElementById("authArea");
+      if (!authResolved) {
+        authArea.innerHTML = "";
+        return;
+      }
       if (!currentUser) {
         authArea.innerHTML = `<button class="btn btn-secondary" id="loginBtn">${escapeHtml(t("loginGoogle"))}</button>`;
         document.getElementById("loginBtn").addEventListener("click", handleGoogleLogin);
@@ -1207,11 +1480,16 @@
           <button class="mini-btn" id="logoutBtn" style="margin-left: 4px;">${escapeHtml(t("logout"))}</button>
         </div>
       `;
-      document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        localStorage.removeItem("hw_auth_hint");
+        await signOut(auth);
+      });
     }
 
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
+      authResolved = true;
+      document.getElementById("authBootLoader").style.display = "none";
       renderAuthArea();
 
       if (unsubscribePlaces) {
@@ -1220,13 +1498,15 @@
       }
 
       if (user) {
+        localStorage.setItem("hw_auth_hint", "1");
         document.getElementById("authGate").style.display = "none";
         document.getElementById("appContent").style.display = "block";
         subscribeUserPlaces(user.uid);
       } else {
+        localStorage.removeItem("hw_auth_hint");
         places = [];
-        document.getElementById("authGate").style.display = "block";
         document.getElementById("appContent").style.display = "none";
+        document.getElementById("authGate").style.display = "block";
       }
     });
 
@@ -1312,7 +1592,8 @@
       const sortBy = document.getElementById("sortSelect").value;
 
       const filtered = places.filter((p) => {
-        if (selectedCategory !== "all" && p.category !== selectedCategory) return false;
+        const normCat = normalizeCategory(p.category);
+        if (selectedCategory !== "all" && normCat !== selectedCategory) return false;
         if (district !== "all" && (p.district || "Khác") !== district) return false;
         if (status !== "all" && (p.status || "wishlist") !== status) return false;
         if (keyword) {
@@ -1335,13 +1616,12 @@
     }
 
     function buildPlaceCardHtml(place) {
-      const validImages = Array.isArray(place.images)
-        ? place.images.filter((src) => isSafeUrl(src, true))
-        : [];
+      const validImages = normalizeImages(place);
       const coverSrc = validImages[0] || "";
-      const catObj = CATEGORIES.find((c) => c.id === place.category) || CATEGORIES[4];
+      const normCatId = normalizeCategory(place.category);
+      const catObj = CATEGORIES.find((c) => c.id === normCatId) || CATEGORIES[4];
       const isVisited = place.status === "visited";
-      const rating = Math.max(0, Math.min(5, Number(place.rating) || 0));
+      const rating = Math.max(0, Math.min(5, Math.round(Number(place.rating) || 0)));
       const stars = rating > 0 ? "★".repeat(rating) + "☆".repeat(5 - rating) : "";
       const safeUrl = isSafeUrl(place.url) ? escapeHtml(place.url) : "";
 
@@ -1377,7 +1657,7 @@
                 }
               </div>
               <div class="card-actions">
-                <button type="button" class="mini-btn" data-action="toggle-status" title="Toggle status">
+                <button type="button" class="mini-btn" data-action="toggle-status" title="${escapeHtml(isVisited ? t("statusWishlist") : t("statusVisited"))}">
                   ${isVisited ? "↩️" : "✅"}
                 </button>
                 <button type="button" class="mini-btn" data-action="edit">${escapeHtml(t("editBtn"))}</button>
@@ -1432,17 +1712,37 @@
         if (!place) return;
 
         card.querySelector('[data-action="lightbox"]')?.addEventListener("click", () => {
-          const imgs = (place.images || []).filter((src) => isSafeUrl(src, true));
+          const imgs = normalizeImages(place);
           if (imgs.length > 0) openLightbox(imgs, 0);
         });
 
         card.querySelector('[data-action="toggle-status"]')?.addEventListener("click", async () => {
+          if (!currentUser) return;
           const nextStatus = place.status === "visited" ? "wishlist" : "visited";
+          const normalizedUpdate = {
+            userId: currentUser.uid,
+            name: String(place.name || "Địa điểm").trim().slice(0, 200),
+            district: DISTRICTS.includes(place.district) ? place.district : "Khác",
+            category: normalizeCategory(place.category),
+            status: nextStatus,
+            rating: Math.max(0, Math.min(5, Math.round(Number(place.rating) || 0))),
+            url: isSafeUrl(place.url) ? place.url.trim() : "",
+            address: String(place.address || "").trim().slice(0, 300),
+            note: String(place.note || "").trim().slice(0, 2000),
+            images: normalizeImages(place),
+            updatedAt: serverTimestamp()
+          };
+
           try {
-            await updateDoc(doc(db, COLLECTION_NAME, id), { status: nextStatus });
+            await updateDoc(doc(db, COLLECTION_NAME, id), normalizedUpdate);
             showToast(t("updateSuccess"), "success");
           } catch (err) {
-            showToast(t("genericError") + err.message, "error");
+            console.error(err);
+            if (err.code === "permission-denied") {
+              showToast(t("permissionDenied"), "error");
+            } else {
+              showToast(t("genericError") + err.message, "error");
+            }
           }
         });
 
@@ -1459,84 +1759,6 @@
           });
         });
       });
-    }
-
-    // =========================================================================
-    // URL EXTRACTION (GOOGLE MAPS + MICROLINK + ANTI-GARBAGE FILTER)
-    // =========================================================================
-    async function extractFromUrl() {
-      const rawUrl = document.getElementById("placeUrl").value.trim();
-      if (!isSafeUrl(rawUrl)) {
-        showExtractStatus("error", t("invalidUrl"));
-        return;
-      }
-
-      showExtractStatus("loading", t("extracting"));
-
-      // 1. Direct Google Maps /maps/place/<Name> regex extraction
-      const mapsPlaceMatch = rawUrl.match(/google\.[^/]+\/maps\/place\/([^/@?]+)/i);
-      if (mapsPlaceMatch && mapsPlaceMatch[1]) {
-        const decodedName = decodeURIComponent(mapsPlaceMatch[1].replace(/\+/g, " ")).trim();
-        if (decodedName && !isGarbageTitle(decodedName)) {
-          const nameInput = document.getElementById("placeName");
-          if (!nameInput.value.trim()) nameInput.value = decodedName;
-          showExtractStatus("success", t("extractMapsSuccess"));
-          return;
-        }
-      }
-
-      // 2. Microlink API extraction with garbage filter & 6-photo cap guard
-      try {
-        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(rawUrl)}`);
-        const json = await res.json();
-
-        if (json.status !== "success" || !json.data) {
-          showExtractStatus("warning", t("extractFail"));
-          return;
-        }
-
-        const { title, description, image } = json.data;
-        const cleanedTitle = cleanExtractedTitle(title || "");
-
-        if (isGarbageTitle(cleanedTitle)) {
-          showExtractStatus("warning", t("extractGarbage"));
-          return;
-        }
-
-        const nameInput = document.getElementById("placeName");
-        if (!nameInput.value.trim()) {
-          nameInput.value = cleanedTitle.slice(0, 200);
-        }
-
-        const combinedText = `${cleanedTitle} ${description || ""}`;
-        const detectedDist = detectDistrictFromText(combinedText);
-        if (detectedDist) {
-          document.getElementById("placeDistrict").value = detectedDist;
-        }
-
-        const detectedCat = detectCategoryFromText(combinedText);
-        if (detectedCat) {
-          document.getElementById("placeCategory").value = detectedCat;
-        }
-
-        const noteInput = document.getElementById("placeNote");
-        if (!noteInput.value.trim() && description && !isGarbageTitle(description)) {
-          noteInput.value = description.trim().slice(0, 500);
-        }
-
-        // Add cover image ONLY if safe URL, not duplicated, and strictly under MAX_PHOTOS (6)
-        if (image && isSafeUrl(image.url) && modalPhotos.length < MAX_PHOTOS) {
-          if (!modalPhotos.includes(image.url)) {
-            modalPhotos.unshift(image.url);
-            renderModalPhotos();
-          }
-        }
-
-        showExtractStatus("success", t("extractSuccess"));
-      } catch (err) {
-        console.error(err);
-        showExtractStatus("warning", t("extractFail"));
-      }
     }
 
     // =========================================================================
@@ -1573,6 +1795,9 @@
       document.getElementById("placeForm").reset();
       document.getElementById("editPlaceId").value = "";
       document.getElementById("placeModalTitle").textContent = t("modalAddTitle");
+      document.getElementById("placeDistrict").value = DISTRICTS[0];
+      document.getElementById("placeCategory").value = "food";
+      document.getElementById("placeStatus").value = "wishlist";
       showExtractStatus(null, "");
       modalPhotos = [];
       updateStarPicker(0);
@@ -1587,16 +1812,14 @@
       document.getElementById("placeUrl").value = place.url || "";
       document.getElementById("placeName").value = place.name || "";
       document.getElementById("placeDistrict").value = DISTRICTS.includes(place.district) ? place.district : "Khác";
-      document.getElementById("placeCategory").value = place.category || "food";
-      document.getElementById("placeStatus").value = place.status || "wishlist";
+      document.getElementById("placeCategory").value = normalizeCategory(place.category);
+      document.getElementById("placeStatus").value = place.status === "visited" ? "visited" : "wishlist";
       document.getElementById("placeAddress").value = place.address || "";
       document.getElementById("placeNote").value = place.note || "";
       showExtractStatus(null, "");
 
-      modalPhotos = Array.isArray(place.images)
-        ? place.images.filter((src) => isSafeUrl(src, true)).slice(0, MAX_PHOTOS)
-        : [];
-      updateStarPicker(Number(place.rating) || 0);
+      modalPhotos = normalizeImages(place);
+      updateStarPicker(Math.max(0, Math.min(5, Math.round(Number(place.rating) || 0))));
       renderModalPhotos();
       document.getElementById("placeModalBackdrop").classList.add("open");
     }
@@ -1664,7 +1887,7 @@
         userId: currentUser.uid,
         name: document.getElementById("placeName").value.trim().slice(0, 200),
         district: document.getElementById("placeDistrict").value,
-        category: document.getElementById("placeCategory").value,
+        category: normalizeCategory(document.getElementById("placeCategory").value),
         status: document.getElementById("placeStatus").value,
         rating: modalRating,
         url: rawUrl,
@@ -1674,7 +1897,6 @@
         updatedAt: serverTimestamp()
       };
 
-      // Guard against Firestore 1 MiB limit (cap at 900 KB)
       const approxBytes = new Blob([JSON.stringify(payload)]).size;
       if (approxBytes > MAX_PAYLOAD_BYTES) {
         showToast(t("payloadTooLarge"), "error");
@@ -1721,7 +1943,7 @@
       }
 
       const picked = pool[Math.floor(Math.random() * pool.length)];
-      const catObj = CATEGORIES.find((c) => c.id === picked.category) || CATEGORIES[4];
+      const catObj = CATEGORIES.find((c) => c.id === normalizeCategory(picked.category)) || CATEGORIES[4];
       const safeUrl = isSafeUrl(picked.url) ? escapeHtml(picked.url) : "";
 
       box.innerHTML = `
@@ -1779,6 +2001,13 @@
     document.getElementById("closePlaceModalBtn").addEventListener("click", closePlaceModal);
     document.getElementById("cancelPlaceModalBtn").addEventListener("click", closePlaceModal);
     document.getElementById("extractUrlBtn").addEventListener("click", extractFromUrl);
+
+    document.getElementById("placeUrl").addEventListener("paste", () => {
+      setTimeout(() => {
+        const val = document.getElementById("placeUrl").value.trim();
+        if (isSafeUrl(val)) extractFromUrl();
+      }, 60);
+    });
 
     document.querySelectorAll("#starPicker .star-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
