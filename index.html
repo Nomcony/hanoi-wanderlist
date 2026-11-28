@@ -421,7 +421,7 @@
 
           <div id="modalPhotoPreview" class="grid grid-cols-4 gap-2 pt-1"></div>
           <p data-i18n="photoHint" class="text-[10px] text-slate-400">
-            Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP siêu nhẹ.
+            Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP.
           </p>
         </div>
 
@@ -1773,19 +1773,22 @@
       }
     }
 
-    function parsePlaceFromUrl(urlStr) {
-      if (!urlStr) return null;
-      try {
-        const decoded = decodeURIComponent(urlStr);
-        const match = decoded.match(/\/maps\/(?:place|search)\/([^\/@\?]+)/i) ||
-                      urlStr.match(/\/maps\/(?:place|search)\/([^\/@\?]+)/i);
-        if (match && match[1]) {
-          let name = match[1].replace(/\+/g, ' ').replace(/%20/g, ' ');
-          try { name = decodeURIComponent(name); } catch(e){}
-          name = name.replace(/\s*[-–|·]\s*Google Maps.*/i, '').trim();
-          if (name && !isJunkBotTitle(name)) return name;
-        }
-      } catch(e){}
+    function extractPlaceNameFromAnyUrl(rawUrl) {
+      if (!rawUrl) return null;
+      let str = rawUrl;
+      for (let i = 0; i < 3; i++) {
+        try {
+          const decoded = decodeURIComponent(str);
+          if (decoded === str) break;
+          str = decoded;
+        } catch (e) { break; }
+      }
+      const match = str.match(/\/maps\/(?:place|search)\/([^\/@\?#]+)/i);
+      if (match && match[1]) {
+        let name = match[1].replace(/\+/g, ' ').replace(/%20/g, ' ').trim();
+        name = name.replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, '').trim();
+        if (name && !isJunkBotTitle(name)) return name;
+      }
       return null;
     }
 
@@ -1881,25 +1884,33 @@
       let extractedTitle = "";
       let extractedAddress = "";
       let extractedImage = "";
-      let resolvedUrl = urlInput;
+      let resolvedUrls = [urlInput];
 
-      // 1. Phân giải tên trực tiếp nếu là URL dài
-      const directName = parsePlaceFromUrl(urlInput);
-      if (directName) {
-        extractedTitle = directName;
+      // Bước 1: Kiểm tra xem URL gốc đã chứa thông tin tên hay chưa
+      let immediateName = extractPlaceNameFromAnyUrl(urlInput);
+      if (immediateName) {
+        extractedTitle = immediateName;
       }
 
-      // 2. Phân giải link ngắn maps.app.goo.gl bằng AllOrigins
+      // Bước 2: Gọi dịch vụ giải mã chuyển hướng và cào meta đa luồng
       if (!extractedTitle || urlInput.includes("goo.gl")) {
+        // Luồng A: Unshorten.me API
         try {
-          const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(urlInput)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.status && data.status.url) {
-              resolvedUrl = data.status.url;
-            }
-            if (data.contents) {
-              const html = data.contents;
+          const res1 = await fetch(`https://unshorten.me/json/${encodeURIComponent(urlInput)}`);
+          if (res1.ok) {
+            const data1 = await res1.json();
+            if (data1.resolved_url) resolvedUrls.push(data1.resolved_url);
+          }
+        } catch(e) {}
+
+        // Luồng B: AllOrigins API
+        try {
+          const res2 = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(urlInput)}`);
+          if (res2.ok) {
+            const data2 = await res2.json();
+            if (data2.status?.url) resolvedUrls.push(data2.status.url);
+            if (data2.contents) {
+              const html = data2.contents;
               const ogTitle = extractMetaContent(html, "og:title");
               const ogDesc = extractMetaContent(html, "og:description");
               const ogImg = extractMetaContent(html, "og:image");
@@ -1921,10 +1932,10 @@
                     extractedAddress = lastPart;
                     extractedTitle = parts.slice(0, parts.length - 1).join(" - ").trim();
                   } else {
-                    extractedTitle = cleanedStr;
+                    if (!extractedTitle) extractedTitle = cleanedStr;
                   }
                 } else {
-                  extractedTitle = cleanedStr;
+                  if (!extractedTitle) extractedTitle = cleanedStr;
                 }
               }
               if (ogImg && isSafeUrl(ogImg) && !ogImg.includes("google_maps_logo")) {
@@ -1932,19 +1943,17 @@
               }
             }
           }
-        } catch (e) {
-          console.warn("Allorigins attempt failed:", e);
-        }
+        } catch(e) {}
 
-        // 3. Phân giải qua Microlink nếu chưa lấy được tên
+        // Luồng C: Microlink API dự phòng
         if (!extractedTitle) {
           try {
-            const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`);
-            if (res.ok) {
-              const json = await res.json();
-              if (json.status === "success" && json.data) {
-                if (json.data.url) resolvedUrl = json.data.url;
-                let mTitle = json.data.title || "";
+            const res3 = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`);
+            if (res3.ok) {
+              const json3 = await res3.json();
+              if (json3.status === "success" && json3.data) {
+                if (json3.data.url) resolvedUrls.push(json3.data.url);
+                let mTitle = json3.data.title || "";
                 mTitle = cleanAndDecodeText(mTitle)
                   .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
                   .trim();
@@ -1957,21 +1966,22 @@
                     extractedTitle = mTitle;
                   }
                 }
-                if (!extractedImage && json.data.image?.url && isSafeUrl(json.data.image.url)) {
-                  extractedImage = json.data.image.url;
+                if (!extractedImage && json3.data.image?.url && isSafeUrl(json3.data.image.url)) {
+                  extractedImage = json3.data.image.url;
                 }
               }
             }
-          } catch (e) {
-            console.warn("Microlink attempt failed:", e);
-          }
+          } catch(e) {}
         }
 
-        // 4. Giải mã tên địa điểm trực tiếp từ đường dẫn URL đã được phình to (Redirect Slug Fallback)
-        if (!extractedTitle && resolvedUrl) {
-          const nameFromResolved = parsePlaceFromUrl(resolvedUrl);
-          if (nameFromResolved) {
-            extractedTitle = nameFromResolved;
+        // Bước 3: Đọc tên trực tiếp từ danh sách các URL đã giải mã
+        if (!extractedTitle) {
+          for (const rUrl of resolvedUrls) {
+            const parsedName = extractPlaceNameFromAnyUrl(rUrl);
+            if (parsedName) {
+              extractedTitle = parsedName;
+              break;
+            }
           }
         }
       }
