@@ -1,2417 +1,1855 @@
 <!DOCTYPE html>
-<html lang="vi" class="light">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hanoi Wanderlist - Bản đồ ăn chơi Hà Nội</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏮</text></svg>">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Compatible TFJS 3.21.0 + NSFWJS 2.4.2 pair -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/nsfwjs@2.4.2/dist/nsfwjs.min.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Be Vietnam Pro', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Hanoi Wanderlist — Bản đồ lưu trữ địa điểm Hà Nội</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #f0f2f8;
+      --text: #181b24;
+      --text-muted: #646b7d;
+      --border: #e2e6f0;
+      --primary: #e11d48;
+      --primary-hover: #be123c;
+      --primary-soft: rgba(225, 29, 72, 0.1);
+      --accent: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.16);
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    html.dark {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-2: #222634;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #2c3142;
+      --primary: #fb7185;
+      --primary-hover: #f43f5e;
+      --primary-soft: rgba(251, 113, 133, 0.14);
+      --accent: #60a5fa;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+      min-height: 100vh;
     }
-    .bg-pattern-light {
-      background-color: #faf7f2;
-      background-image: radial-gradient(#e5dccb 1px, transparent 1px);
-      background-size: 22px 22px;
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    /* Header */
+    .header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
     }
-    .dark .bg-pattern-light {
-      background-color: #0f172a;
-      background-image: radial-gradient(#1e293b 1px, transparent 1px);
-      background-size: 22px 22px;
+    .header-inner {
+      max-width: 1240px; margin: 0 auto;
+      padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap;
     }
-    .card-hover {
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #e11d48, #fb7185);
+      color: #fff; display: grid; place-items: center;
+      font-weight: 700; font-size: 18px; box-shadow: var(--shadow-sm);
     }
-    .card-hover:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 16px 30px -12px rgba(15, 23, 42, 0.14);
+    .brand-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .lang-group {
+      display: inline-flex; background: var(--surface-2);
+      padding: 3px; border-radius: var(--radius-sm); border: 1px solid var(--border);
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    
-    .custom-select-menu {
-      display: none;
+    .lang-btn {
+      padding: 4px 9px; font-size: 12px; font-weight: 600;
+      border-radius: 6px; color: var(--text-muted); transition: 0.15s;
     }
-    .custom-select-menu.hidden {
-      display: none !important;
+    .lang-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: var(--radius-sm);
+      font-size: 13.5px; font-weight: 600; transition: 0.15s;
+      border: 1px solid transparent;
     }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-icon { width: 36px; height: 36px; padding: 0; }
+
+    .user-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 10px 4px 5px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 500;
+    }
+    .user-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+
+    /* Main Container */
+    .container { max-width: 1240px; margin: 0 auto; padding: 20px; }
+
+    /* Auth Gate Banner */
+    .auth-banner {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 36px 24px; text-align: center;
+      max-width: 520px; margin: 48px auto; box-shadow: var(--shadow-md);
+    }
+    .auth-banner h2 { font-size: 22px; margin-bottom: 8px; }
+    .auth-banner p { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+
+    /* Stats & Heatmap */
+    .dashboard-grid {
+      display: grid; grid-template-columns: 280px 1fr; gap: 16px; margin-bottom: 20px;
+    }
+    @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+    .card-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-sm);
+    }
+    .panel-title {
+      font-size: 13px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box {
+      background: var(--surface-2); padding: 12px 8px; border-radius: var(--radius-sm);
+      text-align: center;
+    }
+    .stat-val { font-size: 22px; font-weight: 700; color: var(--primary); }
+    .stat-lbl { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .heatmap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px;
+    }
+    .heat-cell {
+      padding: 8px 10px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 500; transition: 0.15s; text-align: left;
+    }
+    .heat-cell:hover { transform: translateY(-1px); border-color: var(--primary); }
+    .heat-cell.active { outline: 2px solid var(--primary); font-weight: 700; }
+    .heat-cell[data-level="1"] { background: rgba(225, 29, 72, 0.08); border-color: rgba(225, 29, 72, 0.25); }
+    .heat-cell[data-level="2"] { background: rgba(225, 29, 72, 0.18); border-color: rgba(225, 29, 72, 0.4); }
+    .heat-cell[data-level="3"] { background: rgba(225, 29, 72, 0.30); border-color: rgba(225, 29, 72, 0.6); }
+    .heat-count {
+      font-size: 11px; font-weight: 700; padding: 1px 6px;
+      border-radius: 999px; background: var(--surface); color: var(--text);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 18px;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-sm);
+    }
+    .toolbar-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .search-box { flex: 1; min-width: 220px; position: relative; }
+    .search-input {
+      width: 100%; padding: 9px 12px 9px 36px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface-2); font-size: 13.5px;
+    }
+    .search-input:focus { outline: none; border-color: var(--primary); background: var(--surface); }
+    .search-icon {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); font-size: 14px; pointer-events: none;
+    }
+    .select-control {
+      padding: 8px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface-2); font-size: 13px;
+    }
+
+    .toolbar-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      background: var(--surface-2); color: var(--text-muted); border: 1px solid transparent;
+      transition: 0.15s;
+    }
+    .pill:hover { color: var(--text); }
+    .pill.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+
+    .view-switcher {
+      display: inline-flex; background: var(--surface-2); padding: 3px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+    }
+    .view-btn {
+      padding: 5px 10px; font-size: 12px; font-weight: 600; border-radius: 6px;
+      color: var(--text-muted);
+    }
+    .view-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+
+    /* Places Layout */
+    .places-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 16px;
+    }
+    .places-list { display: flex; flex-direction: column; gap: 10px; }
+    .district-group { margin-bottom: 24px; }
+    .district-group-header {
+      font-size: 16px; font-weight: 700; margin-bottom: 12px;
+      padding-bottom: 6px; border-bottom: 2px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .place-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .place-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+    .places-list .place-card { flex-direction: row; align-items: stretch; }
+    .places-list .card-cover { width: 150px; height: auto; min-height: 120px; flex-shrink: 0; }
+    @media (max-width: 600px) {
+      .places-list .place-card { flex-direction: column; }
+      .places-list .card-cover { width: 100%; height: 160px; }
+    }
+
+    .card-cover {
+      position: relative; height: 175px; background: var(--surface-2);
+      overflow: hidden; cursor: zoom-in;
+    }
+    .card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-cover-placeholder {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; color: var(--text-muted);
+      font-size: 28px; background: linear-gradient(135deg, var(--surface-2), var(--border));
+      cursor: default;
+    }
+    .photo-badge {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(15, 23, 42, 0.75); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    }
+    .status-chip {
+      position: absolute; top: 8px; left: 8px;
+      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+    .status-chip.visited { background: rgba(22, 163, 74, 0.9); color: #fff; }
+    .status-chip.wishlist { background: rgba(15, 23, 42, 0.78); color: #fff; }
+
+    .card-body { padding: 14px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
+    .card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; }
+    .tag {
+      padding: 2px 8px; border-radius: 6px; font-weight: 600;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .tag-district { background: var(--surface-2); color: var(--text-muted); }
+    .card-title { font-size: 16px; font-weight: 700; line-height: 1.35; }
+    .card-stars { color: #f59e0b; font-size: 13px; letter-spacing: 1px; }
+    .card-address { font-size: 12.5px; color: var(--text-muted); }
+    .card-note {
+      font-size: 13px; color: var(--text);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-footer {
+      margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .card-actions { display: flex; align-items: center; gap: 4px; }
+    .mini-btn {
+      padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); color: var(--text); transition: 0.15s;
+    }
+    .mini-btn:hover { background: var(--primary-soft); color: var(--primary); }
+    .mini-btn.danger:hover { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center; padding: 48px 20px; background: var(--surface);
+      border: 1px dashed var(--border); border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); width: 100%; max-width: 580px;
+      max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+      padding: 20px;
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 9px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface-2); font-size: 13.5px;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none; border-color: var(--primary); background: var(--surface);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+
+    .extract-row { display: flex; gap: 8px; }
+    .extract-status {
+      margin-top: 6px; font-size: 12px; padding: 6px 10px;
+      border-radius: 7px; display: none;
+    }
+    .extract-status.show { display: block; }
+    .extract-status.loading { background: rgba(37, 99, 235, 0.12); color: var(--accent); }
+    .extract-status.success { background: rgba(22, 163, 74, 0.12); color: var(--success); }
+    .extract-status.warning { background: rgba(217, 119, 6, 0.12); color: var(--warning); }
+    .extract-status.error { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+
+    /* Star Picker */
+    .star-picker { display: flex; gap: 6px; }
+    .star-btn { font-size: 22px; color: var(--border); transition: 0.1s; }
+    .star-btn.active { color: #f59e0b; }
+
+    /* Photo Manager in Modal */
+    .photo-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .photo-preview-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .photo-thumb {
+      position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-thumb-remove {
+      position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+      border-radius: 50%; background: rgba(220, 38, 38, 0.9); color: #fff;
+      font-size: 12px; display: grid; place-items: center;
+    }
+    .photo-thumb-cover {
+      position: absolute; bottom: 4px; left: 4px;
+      background: rgba(15, 23, 42, 0.78); color: #fff;
+      font-size: 10px; padding: 1px 6px; border-radius: 4px;
+    }
+
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding-top: 14px; border-top: 1px solid var(--border); margin-top: 16px;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(0, 0, 0, 0.92); display: none;
+      align-items: center; justify-content: center; flex-direction: column; padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 92vw; max-height: 78vh; border-radius: 10px; object-fit: contain; }
+    .lightbox-controls {
+      margin-top: 14px; display: flex; align-items: center; gap: 16px; color: #fff;
+    }
+    .lightbox-btn {
+      padding: 8px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.15);
+      color: #fff; font-weight: 600;
+    }
+    .lightbox-close {
+      position: absolute; top: 18px; right: 22px; font-size: 26px; color: #fff;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed; bottom: 20px; right: 20px; z-index: 90;
+      display: flex; flex-direction: column; gap: 8px; max-width: 360px;
+    }
+    .toast {
+      padding: 12px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 500;
+      color: #fff; box-shadow: var(--shadow-lg); animation: slideIn 0.2s ease;
+    }
+    .toast.success { background: #16a34a; }
+    .toast.error { background: #dc2626; }
+    .toast.warning { background: #d97706; }
+    .toast.info { background: #2563eb; }
+    @keyframes slideIn { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
   </style>
 </head>
-<body class="bg-pattern-light text-slate-800 dark:text-slate-100 min-h-screen flex flex-col selection:bg-amber-200 dark:selection:bg-amber-700">
+<body>
 
   <!-- Header -->
-  <header class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-amber-200/70 dark:border-slate-800 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
-          🏮
-        </div>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">HN</div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-amber-700 via-orange-600 to-rose-600 dark:from-amber-400 dark:to-orange-400 bg-clip-text text-transparent tracking-tight">
-              Hanoi Wanderlist
-            </h1>
-            <span id="syncStatus" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-              <span id="syncStatusText">Chưa đăng nhập</span>
-            </span>
-          </div>
-          <p id="headerSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Cẩm nang quán xá, ẩm thực & tọa độ chill Thủ đô</p>
+          <div class="brand-title">Hanoi Wanderlist</div>
+          <div class="brand-sub" data-i18n="subtitle">Lưu trữ & khám phá tọa độ Hà Nội</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <div class="relative">
-          <select id="langSelect" onchange="changeLanguage(this.value)" aria-label="Language"
-            class="h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <option value="vi">VI</option>
-            <option value="en">EN</option>
-            <option value="zh">中文</option>
-          </select>
+      <div class="header-actions">
+        <div class="lang-group" role="group" aria-label="Language">
+          <button class="lang-btn" data-lang="vi">VI</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="zh">中文</button>
         </div>
 
-        <button onclick="toggleDarkMode()" title="Sáng / Tối"
-          class="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition cursor-pointer shrink-0">
-          <span id="themeIcon">🌙</span>
-        </button>
+        <button class="btn btn-secondary btn-icon" id="themeToggle" title="Dark / Light Mode">🌓</button>
+        <button class="btn btn-secondary" id="randomOpenBtn">🎲 <span data-i18n="randomBtn">Hôm nay đi đâu?</span></button>
+        <button class="btn btn-primary" id="addPlaceBtn">+ <span data-i18n="addBtn">Thêm địa điểm</span></button>
 
-        <button id="loginBtn" onclick="loginWithGoogle()"
-          class="hidden h-9 px-3.5 rounded-xl bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.22-.92 2.25-1.96 2.94v2.44h3.17c1.86-1.71 2.93-4.23 2.93-7.2 0-.69-.06-1.36-.23-2.1z"/><path fill="currentColor" d="M12.17 21c2.65 0 4.88-.88 6.5-2.38l-3.17-2.44c-.88.59-2 1.94-3.33 1.94-2.56 0-4.73-1.73-5.51-4.05H3.39v2.52C5.01 19.8 8.33 21 12.17 21z"/><path fill="currentColor" d="M6.66 13.07c-.2-.59-.31-1.22-.31-1.87s.11-1.28.31-1.87V6.81H3.39C2.73 8.13 2.35 9.62 2.35 11.2s.38 3.07 1.04 4.39l3.27-2.52z"/><path fill="currentColor" d="M12.17 5.38c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 2.44 14.82 1.5 12.17 1.5 8.33 1.5 5.01 3.7 3.39 6.81l3.27 2.52c.78-2.32 2.95-3.95 5.51-3.95z"/></svg>
-          <span data-i18n="loginBtn">Đăng nhập Google</span>
-        </button>
-
-        <div id="userControls" class="hidden items-center gap-2">
-          <button onclick="pickRandomPlace()"
-            class="h-9 px-3 rounded-xl bg-amber-100 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 text-amber-900 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0">
-            <span>🎲</span>
-            <span class="hidden sm:inline" data-i18n="randomBtn">Hôm nay đi đâu?</span>
-          </button>
-
-          <button onclick="openModal()"
-            class="h-9 px-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer whitespace-nowrap shrink-0">
-            <span data-i18n="addBtn">+ Thêm địa điểm</span>
-          </button>
-
-          <div class="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
-            <img id="userAvatar" src="" alt="Avatar" class="w-8 h-8 rounded-full ring-2 ring-amber-400/50 object-cover shrink-0" />
-            <div class="hidden lg:block text-left leading-tight">
-              <p id="userName" class="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[110px] truncate"></p>
-              <button onclick="logoutUser()" data-i18n="logout" class="text-[11px] text-slate-400 hover:text-rose-500 cursor-pointer">Đăng xuất</button>
-            </div>
-            <button onclick="logoutUser()" data-i18n="exit" class="lg:hidden h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-500 hover:text-rose-500 whitespace-nowrap cursor-pointer">
-              Thoát
-            </button>
-          </div>
+        <div id="authArea">
+          <button class="btn btn-secondary" id="loginBtn" data-i18n="loginGoogle">Đăng nhập Google</button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Auth Gate -->
-  <section id="authGate" class="hidden max-w-xl mx-auto px-4 py-14 text-center flex-1 flex-col justify-center">
-    <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs p-8 sm:p-10 rounded-3xl border border-amber-200/70 dark:border-slate-800 shadow-xl">
-      <div class="w-20 h-20 mx-auto mb-5 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white rounded-3xl flex items-center justify-center text-4xl shadow-lg">
-        🗺️
-      </div>
-      <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 bg-amber-100/80 dark:bg-amber-500/15 px-3 py-1 rounded-full mb-3">
-        Hanoi Personal Guide
-      </span>
-      <h2 data-i18n="gateTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-        Bản đồ Hà Nội của riêng bạn
-      </h2>
-      <p data-i18n="gateDesc" class="text-sm text-slate-600 dark:text-slate-400 mt-3 leading-relaxed">
-        Lưu nhanh quán cà phê, hàng ăn ngon kèm bộ sưu tập hình ảnh kỷ niệm. Dữ liệu đồng bộ riêng tư trên mọi thiết bị.
-      </p>
-      <button onclick="loginWithGoogle()"
-        class="mt-7 w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-sm shadow-md transition cursor-pointer">
-        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.22-.92 2.25-1.96 2.94v2.44h3.17c1.86-1.71 2.93-4.23 2.93-7.2 0-.69-.06-1.36-.23-2.1z"/><path fill="currentColor" d="M12.17 21c2.65 0 4.88-.88 6.5-2.38l-3.17-2.44c-.88.59-2 1.94-3.33 1.94-2.56 0-4.73-1.73-5.51-4.05H3.39v2.52C5.01 19.8 8.33 21 12.17 21z"/><path fill="currentColor" d="M6.66 13.07c-.2-.59-.31-1.22-.31-1.87s.11-1.28.31-1.87V6.81H3.39C2.73 8.13 2.35 9.62 2.35 11.2s.38 3.07 1.04 4.39l3.27-2.52z"/><path fill="currentColor" d="M12.17 5.38c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 2.44 14.82 1.5 12.17 1.5 8.33 1.5 5.01 3.7 3.39 6.81l3.27 2.52c.78-2.32 2.95-3.95 5.51-3.95z"/></svg>
-        <span data-i18n="continueGoogle">Tiếp tục với Google</span>
-      </button>
-    </div>
-  </section>
-
   <!-- Main Content -->
-  <main id="appMain" class="hidden max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
-      <div class="lg:col-span-7 bg-gradient-to-br from-amber-600 via-orange-600 to-rose-600 rounded-3xl p-6 text-white relative overflow-hidden shadow-md">
-        <div class="absolute -right-6 -bottom-8 text-9xl opacity-15 select-none pointer-events-none">🏛️</div>
-        <div class="relative z-10">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span id="explorerRank" class="text-xs font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">
-              🚶 Người mới dạo phố
-            </span>
-            <span id="favCounterBadge" class="text-xs font-semibold bg-black/20 px-2.5 py-1 rounded-full">
-              ❤️ 0 quán tủ
-            </span>
-          </div>
-          <h2 data-i18n="heroTitle" class="text-xl sm:text-2xl font-extrabold mt-2.5 tracking-tight">
-            Hành trình khám phá Hà Nội
-          </h2>
-
-          <div class="mt-3">
-            <div class="flex justify-between text-xs font-medium text-amber-100 mb-1.5">
-              <span data-i18n="progressLabel">Tiến độ chinh phục danh sách</span>
-              <span id="progressText">0% (0/0)</span>
-            </div>
-            <div class="w-full h-2.5 bg-black/25 rounded-full overflow-hidden">
-              <div id="progressBar" class="h-full bg-white rounded-full transition-all duration-500" style="width: 0%"></div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2.5 mt-5">
-            <div class="bg-white/15 backdrop-blur-xs border border-white/20 px-3 py-2.5 rounded-2xl">
-              <p data-i18n="statTotalLabel" class="text-[11px] text-amber-100 font-medium">Tổng đã lưu</p>
-              <p id="statTotal" class="text-xl sm:text-2xl font-extrabold mt-0.5">0</p>
-            </div>
-            <div class="bg-white/15 backdrop-blur-xs border border-white/20 px-3 py-2.5 rounded-2xl">
-              <p data-i18n="statWantLabel" class="text-[11px] text-amber-100 font-medium">Muốn đến</p>
-              <p id="statWant" class="text-xl sm:text-2xl font-extrabold mt-0.5">0</p>
-            </div>
-            <div class="bg-white/15 backdrop-blur-xs border border-white/20 px-3 py-2.5 rounded-2xl">
-              <p data-i18n="statVisitedLabel" class="text-[11px] text-amber-100 font-medium">Đã ghé thăm</p>
-              <p id="statVisited" class="text-xl sm:text-2xl font-extrabold mt-0.5">0</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="lg:col-span-5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <span>📊</span> <span data-i18n="heatmapTitle">Bản đồ nhiệt theo Quận</span>
-            </h3>
-            <p data-i18n="heatmapSub" class="text-[11px] text-slate-500 dark:text-slate-400">Bấm vào tên quận để lọc nhanh</p>
-          </div>
-          <button onclick="filterByDistrict('ALL')" data-i18n="viewAll"
-            class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">
-            Xem tất cả
-          </button>
-        </div>
-        <div id="districtChart" class="space-y-2.5 flex-1 flex flex-col justify-center">
-          <p class="text-xs text-slate-400 text-center py-6">Chưa có dữ liệu thống kê</p>
-        </div>
-      </div>
-    </div>
-
-    <section aria-label="Phân loại địa điểm" class="mb-4">
-      <div class="flex items-center justify-between mb-2">
-        <span data-i18n="categorySectionLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          🏷️ Phân loại địa điểm
-        </span>
-      </div>
-      <div id="categoryPills" class="flex flex-wrap items-center gap-2">
-        <button onclick="setCategoryPill('ALL')" data-cat="ALL" class="cat-pill active px-3.5 py-2 rounded-full text-xs font-bold bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 cursor-pointer transition">✨ Tất cả</button>
-        <button onclick="setCategoryPill('FAV')" data-cat="FAV" class="cat-pill px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 cursor-pointer transition">❤️ Quán tủ</button>
-        <button onclick="setCategoryPill('Cà phê & Trà')" data-cat="Cà phê & Trà" class="cat-pill px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 cursor-pointer transition">☕ Cà phê & Trà</button>
-        <button onclick="setCategoryPill('Ẩm thực')" data-cat="Ẩm thực" class="cat-pill px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 cursor-pointer transition">🍜 Ẩm thực</button>
-        <button onclick="setCategoryPill('Di tích & Bảo tàng')" data-cat="Di tích & Bảo tàng" class="cat-pill px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 cursor-pointer transition">🏛️ Di tích & Bảo tàng</button>
-        <button onclick="setCategoryPill('Dạo chơi & Check-in')" data-cat="Dạo chơi & Check-in" class="cat-pill px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 cursor-pointer transition">🌿 Dạo chơi & Check-in</button>
-        <button onclick="setCategoryPill('Nightlife & Bar')" data-cat="Nightlife & Bar" class="cat-pill px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 cursor-pointer transition">🍸 Nightlife & Bar</button>
-      </div>
+  <main class="container">
+    <!-- Auth Gate -->
+    <section class="auth-banner" id="authGate">
+      <h2 data-i18n="welcomeTitle">Chào mừng đến với Hanoi Wanderlist</h2>
+      <p data-i18n="welcomeDesc">Đăng nhập bằng tài khoản Google để đồng bộ danh sách quán ăn, cà phê và góc check-in Hà Nội của riêng bạn.</p>
+      <button class="btn btn-primary" id="gateLoginBtn" data-i18n="loginGoogle">Đăng nhập Google</button>
     </section>
 
-    <section aria-label="Tìm kiếm, bộ lọc và chế độ xem" class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6">
-      <div class="flex flex-col xl:flex-row xl:items-center gap-2.5">
-        <div class="relative flex-1 min-w-[200px]">
-          <span class="absolute left-3.5 top-2.5 text-slate-400 text-sm">🔍</span>
-          <input id="searchInput" oninput="renderPlaces()" type="text" placeholder="Tìm tên quán, món ăn, tên phố..."
-            class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="w-40 sm:w-44">
-            <select id="filterDistrict" onchange="renderPlaces()" data-custom-select
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
-              <option value="ALL" id="optAllDistrict">Tất cả quận/huyện</option>
-              <option value="Hoàn Kiếm">Hoàn Kiếm</option>
-              <option value="Ba Đình">Ba Đình</option>
-              <option value="Tây Hồ">Tây Hồ</option>
-              <option value="Đống Đa">Đống Đa</option>
-              <option value="Hai Bà Trưng">Hai Bà Trưng</option>
-              <option value="Cầu Giấy">Cầu Giấy</option>
-              <option value="Thanh Xuân">Thanh Xuân</option>
-              <option value="Long Biên">Long Biên</option>
-              <option value="Nam Từ Liêm">Nam Từ Liêm</option>
-              <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
-              <option value="Hà Đông">Hà Đông</option>
-              <option value="Hoàng Mai">Hoàng Mai</option>
-              <option value="Khác" id="optOtherDistrict">Quận/Huyện khác</option>
-            </select>
-          </div>
-
-          <div class="w-32 sm:w-36">
-            <select id="filterStatus" onchange="renderPlaces()" data-custom-select
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
-              <option value="ALL" id="optAllStatus">Trạng thái</option>
-              <option value="want" id="optWantStatus">📌 Muốn đến</option>
-              <option value="visited" id="optVisitedStatus">✅ Đã ghé</option>
-            </select>
-          </div>
-
-          <div class="w-32 sm:w-36">
-            <select id="sortOrder" onchange="renderPlaces()" data-custom-select
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
-              <option value="newest" id="optSortNewest">Mới nhất</option>
-              <option value="rating" id="optSortRating">Đánh giá cao</option>
-              <option value="name" id="optSortName">Tên A-Z</option>
-            </select>
-          </div>
-
-          <div class="hidden md:block h-6 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
-
-          <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 shrink-0">
-            <button onclick="setViewMode('grid')" id="viewGridBtn" data-i18n="viewGrid" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 cursor-pointer whitespace-nowrap">⊞ Thẻ</button>
-            <button onclick="setViewMode('list')" id="viewListBtn" data-i18n="viewList" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer whitespace-nowrap">☰ Danh sách</button>
-            <button onclick="setViewMode('group')" id="viewGroupBtn" data-i18n="viewGroup" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer whitespace-nowrap">📍 Theo Quận</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div id="randomSpotlight" class="hidden mb-6 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border border-amber-300/80 dark:border-amber-700/50 rounded-3xl p-5 shadow-sm">
-      <div class="flex items-start justify-between gap-4">
-        <div class="flex items-start gap-3.5">
-          <div class="text-3xl bg-white dark:bg-slate-800 w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs shrink-0">🎯</div>
-          <div>
-            <span data-i18n="randomBadge" class="text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-amber-400">
-              Gợi ý chốt kèo hôm nay
-            </span>
-            <h3 id="randomTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5"></h3>
-            <p id="randomMeta" class="text-xs text-slate-600 dark:text-slate-300 mt-0.5"></p>
-            <div class="flex flex-wrap items-center gap-2.5 mt-3">
-              <a id="randomMapLink" href="#" target="_blank" rel="noopener" data-i18n="openMaps"
-                class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
-                🗺️ Mở chỉ đường Maps
-              </a>
-              <button onclick="pickRandomPlace()" data-i18n="rerollBtn"
-                class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer">
-                🎲 Quay gợi ý khác
-              </button>
+    <!-- App Dashboard (Hidden until logged in) -->
+    <div id="appContent" style="display: none;">
+      <!-- Stats & District Heatmap -->
+      <section class="dashboard-grid">
+        <div class="card-panel">
+          <div class="panel-title"><span data-i18n="overview">Tổng quan</span></div>
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-val" id="statTotal">0</div>
+              <div class="stat-lbl" data-i18n="statTotal">Tổng nơi</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="statVisited">0</div>
+              <div class="stat-lbl" data-i18n="statVisited">Đã đi</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="statWishlist">0</div>
+              <div class="stat-lbl" data-i18n="statWishlist">Chưa đi</div>
             </div>
           </div>
         </div>
-        <button onclick="document.getElementById('randomSpotlight').classList.add('hidden')"
-          class="w-8 h-8 rounded-full bg-white/80 dark:bg-slate-800 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer">✕</button>
-      </div>
-    </div>
 
-    <div id="placesContainer"></div>
+        <div class="card-panel">
+          <div class="panel-title">
+            <span data-i18n="heatmapTitle">Bản đồ nhiệt 12 Quận Hà Nội</span>
+            <button class="mini-btn" id="clearDistrictBtn" style="display: none;" data-i18n="clearFilter">Bỏ lọc quận</button>
+          </div>
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+        </div>
+      </section>
 
-    <div id="emptyState" class="hidden text-center py-16 bg-white/90 dark:bg-slate-900/90 rounded-3xl border border-slate-200/80 dark:border-slate-800">
-      <p class="text-5xl mb-3">🧭</p>
-      <p data-i18n="emptyTitle" class="text-slate-700 dark:text-slate-200 font-bold">Chưa tìm thấy tọa độ nào phù hợp</p>
-      <p data-i18n="emptySub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Thử đổi bộ lọc hoặc thêm một quán mới vào bản đồ của bạn</p>
-      <button onclick="resetFilters()" data-i18n="clearFilters"
-        class="mt-4 px-4 py-2 rounded-xl text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 hover:bg-amber-200 cursor-pointer">
-        Xóa toàn bộ bộ lọc
-      </button>
+      <!-- Filter & View Toolbar -->
+      <section class="toolbar">
+        <div class="toolbar-top">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="Tìm tên quán, địa chỉ, ghi chú..." />
+          </div>
+
+          <select class="select-control" id="districtFilter"></select>
+          <select class="select-control" id="statusFilter">
+            <option value="all" data-i18n="statusAll">Tất cả trạng thái</option>
+            <option value="wishlist" data-i18n="statusWishlist">Chưa đi</option>
+            <option value="visited" data-i18n="statusVisited">Đã đi</option>
+          </select>
+          <select class="select-control" id="sortSelect">
+            <option value="newest" data-i18n="sortNewest">Mới nhất</option>
+            <option value="oldest" data-i18n="sortOldest">Cũ nhất</option>
+            <option value="rating" data-i18n="sortRating">Đánh giá cao</option>
+            <option value="name" data-i18n="sortName">Tên A–Z</option>
+          </select>
+        </div>
+
+        <div class="toolbar-bottom">
+          <div class="cat-pills" id="categoryPills"></div>
+
+          <div class="view-switcher">
+            <button class="view-btn active" data-view="grid" data-i18n="viewGrid">Lưới</button>
+            <button class="view-btn" data-view="list" data-i18n="viewList">Danh sách</button>
+            <button class="view-btn" data-view="group" data-i18n="viewGroup">Theo quận</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Places Container -->
+      <section id="placesContainer"></section>
     </div>
   </main>
 
-  <!-- Modal Add/Edit Place -->
-  <div id="placeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 z-40">
-    <div class="relative bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] overflow-y-auto">
-      <button type="button" onclick="closeModal()" aria-label="Close"
-        class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 flex items-center justify-center text-sm cursor-pointer">
-        ✕
-      </button>
-
-      <div class="flex items-center gap-2 mb-4 pr-8">
-        <span class="text-xl">📍</span>
-        <h2 id="modalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">Thêm địa điểm mới</h2>
+  <!-- Add / Edit Place Modal -->
+  <div class="modal-backdrop" id="placeModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 class="modal-title" id="placeModalTitle" data-i18n="modalAddTitle">Thêm địa điểm mới</h3>
+        <button class="mini-btn" id="closePlaceModalBtn">✕</button>
       </div>
 
-      <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 dark:from-amber-950/40 dark:to-slate-800/80 border border-amber-200/80 dark:border-amber-800/40 rounded-2xl p-3.5 mb-4">
-        <label data-i18n="extractLabel" class="block text-xs font-bold text-amber-950 dark:text-amber-300 mb-1.5">
-          ✨ Dán Link để tự động điền thông tin & ảnh bìa (Google Maps, Foody, TikTok...)
-        </label>
-        <div class="flex gap-2">
-          <input id="sourceUrlInput" type="url" placeholder="https://maps.app.goo.gl/..."
-            class="flex-1 px-3 py-2 rounded-xl border border-amber-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
-          <button type="button" id="extractBtn" onclick="extractFromUrl()" data-i18n="extractBtn"
-            class="bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 text-white dark:text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer whitespace-nowrap shrink-0">
-            Trích xuất
-          </button>
-        </div>
-        <p id="extractHint" class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-1.5">
-          Tự động tách tên quán, địa chỉ, quận/huyện & phân loại danh mục
-        </p>
-        <p id="extractStatus" class="text-xs mt-1.5 hidden font-medium"></p>
-      </div>
+      <form id="placeForm">
+        <input type="hidden" id="editPlaceId" />
 
-      <form id="placeForm" onsubmit="handleSavePlace(event)" class="space-y-3.5">
-        <input type="hidden" id="placeId" />
-        <input type="hidden" id="placeSourceUrl" />
-
-        <div>
-          <label data-i18n="fieldName" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên địa điểm *</label>
-          <input id="placeName" type="text" required placeholder="VD: Cà phê Giảng, Cháo Sườn Bà Lợi Còng..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label data-i18n="fieldDistrict" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Quận / Huyện</label>
-            <select id="placeDistrict" data-custom-select class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-              <option value="Hoàn Kiếm">Hoàn Kiếm</option>
-              <option value="Ba Đình">Ba Đình</option>
-              <option value="Tây Hồ">Tây Hồ</option>
-              <option value="Đống Đa">Đống Đa</option>
-              <option value="Hai Bà Trưng">Hai Bà Trưng</option>
-              <option value="Cầu Giấy">Cầu Giấy</option>
-              <option value="Thanh Xuân">Thanh Xuân</option>
-              <option value="Long Biên">Long Biên</option>
-              <option value="Nam Từ Liêm">Nam Từ Liêm</option>
-              <option value="Bắc Từ Liêm">Bắc Từ Liêm</option>
-              <option value="Hà Đông">Hà Đông</option>
-              <option value="Hoàng Mai">Hoàng Mai</option>
-              <option value="Khác" id="optModalOtherDistrict">Quận/Huyện khác</option>
-            </select>
+        <div class="form-group">
+          <label class="form-label" data-i18n="urlLabel">Link bài viết / Google Maps (tự động trích xuất)</label>
+          <div class="extract-row">
+            <input type="url" class="form-input" id="placeUrl" placeholder="https://maps.app.goo.gl/... hoặc TikTok, Instagram..." />
+            <button type="button" class="btn btn-secondary" id="extractUrlBtn" data-i18n="extractBtn">Trích xuất</button>
           </div>
-          <div>
-            <label data-i18n="fieldCategory" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Danh mục</label>
-            <select id="placeCategory" data-custom-select class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-              <option value="Cà phê & Trà" id="catOptCafe">Cà phê & Trà</option>
-              <option value="Ẩm thực" id="catOptFood">Ẩm thực</option>
-              <option value="Di tích & Bảo tàng" id="catOptHeritage">Di tích & Bảo tàng</option>
-              <option value="Dạo chơi & Check-in" id="catOptCheckin">Dạo chơi & Check-in</option>
-              <option value="Nightlife & Bar" id="catOptNightlife">Nightlife & Bar</option>
-            </select>
+          <div class="extract-status" id="extractStatus"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" data-i18n="nameLabel">Tên địa điểm *</label>
+          <input type="text" class="form-input" id="placeName" required maxlength="200" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" data-i18n="districtLabel">Quận / Khu vực</label>
+            <select class="form-select" id="placeDistrict"></select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" data-i18n="categoryLabel">Danh mục</label>
+            <select class="form-select" id="placeCategory"></select>
           </div>
         </div>
 
-        <div>
-          <label data-i18n="fieldAddress" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Địa chỉ cụ thể</label>
-          <input id="placeAddress" type="text" placeholder="VD: 39 Hàng Điếu, Hoàn Kiếm"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" data-i18n="statusLabel">Trạng thái</label>
+            <select class="form-select" id="placeStatus">
+              <option value="wishlist" data-i18n="statusWishlist">Chưa đi</option>
+              <option value="visited" data-i18n="statusVisited">Đã đi</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" data-i18n="ratingLabel">Đánh giá</label>
+            <div class="star-picker" id="starPicker">
+              <button type="button" class="star-btn" data-star="1">★</button>
+              <button type="button" class="star-btn" data-star="2">★</button>
+              <button type="button" class="star-btn" data-star="3">★</button>
+              <button type="button" class="star-btn" data-star="4">★</button>
+              <button type="button" class="star-btn" data-star="5">★</button>
+            </div>
+          </div>
         </div>
 
-        <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-              <span>🖼️</span>
-              <span id="photoGalleryTitle">Bộ sưu tập ảnh</span>
-              <span class="text-slate-400">(<span id="photoCountLabel">0</span>)</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">🛡️ AI + Gore Safe</span>
+        <div class="form-group">
+          <label class="form-label" data-i18n="addressLabel">Địa chỉ cụ thể</label>
+          <input type="text" class="form-input" id="placeAddress" maxlength="300" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" data-i18n="noteLabel">Ghi chú / Món nên thử</label>
+          <textarea class="form-textarea" id="placeNote" rows="3" maxlength="2000"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span data-i18n="photosLabel">Hình ảnh (tối đa 6 ảnh — tự nén WebP 720px)</span>
+            <span id="photoCounter" style="color: var(--primary); margin-left: 6px;">(0/6)</span>
+          </label>
+          <div class="photo-tools">
+            <label class="btn btn-secondary" style="cursor: pointer;">
+              📁 <span data-i18n="uploadPhotoBtn">Tải ảnh từ máy</span>
+              <input type="file" id="photoFileInput" accept="image/*" multiple hidden />
             </label>
-            <label id="uploadPhotoLabel" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer transition">
-              <span id="uploadPhotoBtnText" data-i18n="uploadPhotosBtn">+ Chọn nhiều ảnh từ máy</span>
-              <input id="photoFileInput" type="file" accept="image/*" multiple onchange="handlePhotoFiles(event)" class="hidden" />
-            </label>
+            <input type="url" class="form-input" id="externalPhotoUrl" style="flex: 1; min-width: 180px;" data-i18n-placeholder="photoUrlPlaceholder" placeholder="Hoặc dán link ảnh https://..." />
+            <button type="button" class="btn btn-secondary" id="addExternalPhotoBtn">+</button>
           </div>
-
-          <div id="modalPhotoPreview" class="grid grid-cols-4 gap-2 pt-1"></div>
-          <p data-i18n="photoHint" class="text-[10px] text-slate-400">
-            Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP.
-          </p>
+          <div class="photo-preview-grid" id="photoPreviewGrid"></div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label data-i18n="fieldStatus" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Trạng thái</label>
-            <select id="placeStatus" data-custom-select class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-              <option value="want" id="optModalWant">Muốn đến</option>
-              <option value="visited" id="optModalVisited">Đã ghé</option>
-            </select>
-          </div>
-          <div>
-            <label data-i18n="fieldPrice" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mức giá</label>
-            <select id="placePrice" data-custom-select class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-              <option value="$" id="optPrice1">$ (Bình dân)</option>
-              <option value="$$" id="optPrice2" selected>$$ (Vừa phải)</option>
-              <option value="$$$" id="optPrice3">$$$ (Sang trọng)</option>
-            </select>
-          </div>
-          <div>
-            <label data-i18n="fieldBestTime" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Giờ đẹp nhất</label>
-            <select id="placeBestTime" data-custom-select class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-              <option value="Cả ngày" id="optTimeAll">Cả ngày</option>
-              <option value="Buổi sáng" id="optTimeMorning">Buổi sáng</option>
-              <option value="Buổi trưa" id="optTimeNoon">Buổi trưa</option>
-              <option value="Hoàng hôn" id="optTimeSunset">Hoàng hôn</option>
-              <option value="Buổi tối" id="optTimeNight">Buổi tối</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3 items-center">
-          <div>
-            <label data-i18n="fieldRating" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Đánh giá (1-5 sao)</label>
-            <select id="placeRating" data-custom-select class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-              <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
-              <option value="4">⭐⭐⭐⭐ (4/5)</option>
-              <option value="3">⭐⭐⭐ (3/5)</option>
-              <option value="2">⭐⭐ (2/5)</option>
-              <option value="1">⭐ (1/5)</option>
-            </select>
-          </div>
-          <div class="pt-5">
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input id="placeFavorite" type="checkbox" class="w-4 h-4 rounded accent-rose-600" />
-              <span data-i18n="fieldFavorite" class="text-xs font-bold text-slate-700 dark:text-slate-300">❤️ Ghim vào Quán tủ</span>
-            </label>
-          </div>
-        </div>
-
-        <div>
-          <label data-i18n="fieldNote" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ghi chú / Món nên thử</label>
-          <textarea id="placeNote" rows="3" placeholder="VD: Quán mở từ 7h sáng, nên gọi thêm quẩy giòn..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" data-i18n="cancelBtn"
-            class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
-            Hủy
-          </button>
-          <button type="submit" id="saveBtn" data-i18n="saveBtn"
-            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold shadow-sm cursor-pointer">
-            Lưu địa điểm
-          </button>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelPlaceModalBtn" data-i18n="cancelBtn">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="savePlaceBtn" data-i18n="saveBtn">Lưu địa điểm</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Delete Confirmation -->
-  <div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-center">
-      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl">
-        🗑️
+  <!-- Random Picker Modal -->
+  <div class="modal-backdrop" id="randomModalBackdrop">
+    <div class="modal" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🎲 <span data-i18n="randomTitle">Gợi ý ngẫu nhiên</span></h3>
+        <button class="mini-btn" id="closeRandomModalBtn">✕</button>
       </div>
-      <h3 data-i18n="deleteModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">Xóa địa điểm này?</h3>
-      <p id="deletePlaceNameLabel" class="text-xs font-bold text-amber-700 dark:text-amber-400 mt-1"></p>
-      <p data-i18n="confirmDelete" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-        Hành động này sẽ xóa vĩnh viễn địa điểm khỏi bản đồ cá nhân của bạn.
-      </p>
-      <div class="flex gap-2.5 mt-5">
-        <button type="button" onclick="closeDeleteModal()" data-i18n="cancelBtn"
-          class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
-          Hủy
-        </button>
-        <button type="button" onclick="confirmDeletePlace()" data-i18n="cardDelete"
-          class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
-          Xóa
-        </button>
+
+      <div class="form-group">
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer;">
+          <input type="checkbox" id="randomWishlistOnly" checked />
+          <span data-i18n="randomWishlistOnly">Chỉ chọn trong danh sách "Chưa đi"</span>
+        </label>
+      </div>
+
+      <div id="randomResultBox" style="padding: 18px; border-radius: 12px; background: var(--surface-2); text-align: center; margin: 14px 0;">
+        <div style="color: var(--text-muted); font-size: 13.5px;" data-i18n="randomHint">Bấm nút bên dưới để chọn ngẫu nhiên một tọa độ!</div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="spinRandomBtn" style="width: 100%;">🎲 <span data-i18n="spinBtn">Quay địa điểm</span></button>
       </div>
     </div>
   </div>
 
-  <!-- Lightbox Modal -->
-  <div id="lightboxModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg cursor-pointer">✕</button>
-    <button onclick="prevLightboxPhoto()" id="lbPrevBtn" class="absolute left-3 sm:left-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl cursor-pointer">‹</button>
-    <div class="max-w-4xl max-h-[85vh] flex flex-col items-center">
-      <img id="lightboxImg" src="" alt="Preview" class="max-h-[75vh] max-w-full rounded-2xl object-contain shadow-2xl" />
-      <div class="mt-3 text-center text-white">
-        <p id="lightboxTitle" class="text-sm font-bold"></p>
-        <p id="lightboxCounter" class="text-xs text-slate-300 mt-0.5"></p>
+  <!-- Custom Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModalBackdrop">
+    <div class="modal" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 class="modal-title" data-i18n="confirmTitle">Xác nhận</h3>
+        <button class="mini-btn" id="closeConfirmBtn">✕</button>
+      </div>
+      <p id="confirmMessage" style="font-size: 14px; color: var(--text); margin-bottom: 16px;"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelConfirmBtn" data-i18n="cancelBtn">Hủy</button>
+        <button type="button" class="btn btn-danger" id="okConfirmBtn" data-i18n="deleteBtn">Xóa</button>
       </div>
     </div>
-    <button onclick="nextLightboxPhoto()" id="lbNextBtn" class="absolute right-3 sm:right-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xl cursor-pointer">›</button>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose">✕</button>
+    <img id="lightboxImg" src="" alt="Preview" />
+    <div class="lightbox-controls">
+      <button class="lightbox-btn" id="lightboxPrev">◀</button>
+      <span id="lightboxCounter">1 / 1</span>
+      <button class="lightbox-btn" id="lightboxNext">▶</button>
+    </div>
+  </div>
 
-  <!-- Firebase & App Script -->
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { initializeFirestore, persistentLocalCache, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+      signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
+      query, where, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+    // =========================================================================
+    // 🔴 GIỮ NGUYÊN 3 GIÁ TRỊ apiKey, messagingSenderId, appId TỪ FILE CŨ CỦA BẠN
+    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyC-Htw5JYoBaiWKocIPipXP0N9P2mQcm5I",
       authDomain: "hanoi-wanderlist.web.app",
       projectId: "hanoi-76f48",
       storageBucket: "hanoi-76f48.firebasestorage.app",
       messagingSenderId: "70645436776",
-      appId: "1:70645436776:web:de308db4debcb0ca9d46dd",
-      measurementId: "G-LD2YXVDBDQ"
+      appId: "1:70645436776:web:de308db4debcb0ca9d46dd"
     };
-
-    const CLOUDINARY_CONFIG = { cloudName: "", uploadPreset: "" };
-    const SIGHTENGINE_CONFIG = { apiUser: "", apiSecret: "" };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
-    const db = initializeFirestore(app, { localCache: persistentLocalCache() });
-    const placesCol = collection(db, "hanoi_places");
 
+    // =========================================================================
+    // CONSTANTS & I18N
+    // =========================================================================
+    const MAX_PHOTOS = 6;
+    const MAX_PAYLOAD_BYTES = 900 * 1024; // 900 KB limit (Firestore max = 1 MiB)
+    const COLLECTION_NAME = "hanoi_places";
+
+    const DISTRICTS = [
+      "Ba Đình", "Hoàn Kiếm", "Đống Đa", "Hai Bà Trưng",
+      "Cầu Giấy", "Tây Hồ", "Thanh Xuân", "Hoàng Mai",
+      "Long Biên", "Hà Đông", "Nam Từ Liêm", "Bắc Từ Liêm", "Khác"
+    ];
+
+    const CATEGORIES = [
+      { id: "food", icon: "🍜" },
+      { id: "cafe", icon: "☕" },
+      { id: "checkin", icon: "📸" },
+      { id: "entertainment", icon: "🎮" },
+      { id: "other", icon: "🛍️" }
+    ];
+
+    const GARBAGE_TITLE_PATTERNS = [
+      /^tiktok\s*[-–|•]?\s*(make your day)?$/i,
+      /^instagram$/i,
+      /^facebook$/i,
+      /^threads$/i,
+      /^google\s*maps$/i,
+      /before you continue/i,
+      /just a moment/i,
+      /attention required/i,
+      /access denied/i,
+      /page not found/i,
+      /log in or sign up/i,
+      /sign in/i,
+      /đăng nhập/i,
+      /captcha/i,
+      /robot check/i,
+      /^403\b|^404\b/i
+    ];
+
+    const I18N = {
+      vi: {
+        subtitle: "Lưu trữ & khám phá tọa độ Hà Nội",
+        randomBtn: "Hôm nay đi đâu?",
+        addBtn: "Thêm địa điểm",
+        loginGoogle: "Đăng nhập Google",
+        logout: "Đăng xuất",
+        welcomeTitle: "Chào mừng đến với Hanoi Wanderlist",
+        welcomeDesc: "Đăng nhập bằng tài khoản Google để đồng bộ danh sách quán ăn, cà phê và góc check-in Hà Nội của riêng bạn.",
+        overview: "Tổng quan",
+        statTotal: "Tổng nơi",
+        statVisited: "Đã đi",
+        statWishlist: "Chưa đi",
+        heatmapTitle: "Bản đồ nhiệt 12 Quận Hà Nội",
+        clearFilter: "Bỏ lọc quận",
+        searchPlaceholder: "Tìm tên quán, địa chỉ, ghi chú...",
+        allDistricts: "Tất cả quận",
+        statusAll: "Tất cả trạng thái",
+        statusWishlist: "Chưa đi",
+        statusVisited: "Đã đi",
+        sortNewest: "Mới nhất",
+        sortOldest: "Cũ nhất",
+        sortRating: "Đánh giá cao",
+        sortName: "Tên A–Z",
+        viewGrid: "Lưới",
+        viewList: "Danh sách",
+        viewGroup: "Theo quận",
+        catAll: "Tất cả",
+        cat_food: "Ăn uống",
+        cat_cafe: "Cà phê",
+        cat_checkin: "Check-in",
+        cat_entertainment: "Vui chơi",
+        cat_other: "Mua sắm & Khác",
+        modalAddTitle: "Thêm địa điểm mới",
+        modalEditTitle: "Chỉnh sửa địa điểm",
+        urlLabel: "Link bài viết / Google Maps (tự động trích xuất)",
+        extractBtn: "Trích xuất",
+        nameLabel: "Tên địa điểm *",
+        districtLabel: "Quận / Khu vực",
+        categoryLabel: "Danh mục",
+        statusLabel: "Trạng thái",
+        ratingLabel: "Đánh giá",
+        addressLabel: "Địa chỉ cụ thể",
+        noteLabel: "Ghi chú / Món nên thử",
+        photosLabel: "Hình ảnh (tối đa 6 ảnh — tự nén WebP 720px)",
+        uploadPhotoBtn: "Tải ảnh từ máy",
+        photoUrlPlaceholder: "Hoặc dán link ảnh https://...",
+        cancelBtn: "Hủy",
+        saveBtn: "Lưu địa điểm",
+        deleteBtn: "Xóa",
+        editBtn: "Sửa",
+        openLink: "Mở link",
+        coverBadge: "Ảnh bìa",
+        randomTitle: "Gợi ý ngẫu nhiên",
+        randomWishlistOnly: "Chỉ chọn trong danh sách \"Chưa đi\"",
+        randomHint: "Bấm nút bên dưới để chọn ngẫu nhiên một tọa độ!",
+        spinBtn: "Quay địa điểm",
+        confirmTitle: "Xác nhận xóa",
+        confirmDeleteMsg: "Bạn có chắc chắn muốn xóa địa điểm này không?",
+        emptyList: "Chưa có địa điểm nào phù hợp bộ lọc hiện tại.",
+        randomEmpty: "Không có địa điểm phù hợp để quay!",
+        extracting: "Đang phân tích liên kết...",
+        extractMapsSuccess: "Đã trích xuất tên địa điểm từ Google Maps!",
+        extractSuccess: "Đã lấy thông tin từ liên kết thành công!",
+        extractGarbage: "Nền tảng chặn tự động lấy tiêu đề (trả về trang đăng nhập/rác). Vui lòng nhập tay tên địa điểm.",
+        extractFail: "Không thể tự trích xuất từ link này. Bạn hãy nhập tên địa điểm thủ công.",
+        invalidUrl: "URL không hợp lệ (chỉ hỗ trợ http:// hoặc https://).",
+        maxPhotosReached: "Đã đạt giới hạn tối đa 6 ảnh cho mỗi địa điểm.",
+        payloadTooLarge: "Tổng dung lượng dữ liệu vượt 900 KB. Hãy xóa bớt 1–2 ảnh trước khi lưu.",
+        saveSuccess: "Đã lưu địa điểm!",
+        updateSuccess: "Đã cập nhật địa điểm!",
+        deleteSuccess: "Đã xóa địa điểm!",
+        permissionDenied: "Lỗi phân quyền Firestore (Missing or insufficient permissions). Hãy kiểm tra lại Rules và đăng nhập.",
+        genericError: "Đã xảy ra lỗi: "
+      },
+      en: {
+        subtitle: "Save & explore Hanoi spots",
+        randomBtn: "Where today?",
+        addBtn: "Add place",
+        loginGoogle: "Sign in with Google",
+        logout: "Sign out",
+        welcomeTitle: "Welcome to Hanoi Wanderlist",
+        welcomeDesc: "Sign in with Google to sync your personal list of Hanoi eateries, cafes, and photo spots.",
+        overview: "Overview",
+        statTotal: "Total",
+        statVisited: "Visited",
+        statWishlist: "Wishlist",
+        heatmapTitle: "12 Hanoi Districts Heatmap",
+        clearFilter: "Clear district",
+        searchPlaceholder: "Search name, address, notes...",
+        allDistricts: "All districts",
+        statusAll: "All statuses",
+        statusWishlist: "Wishlist",
+        statusVisited: "Visited",
+        sortNewest: "Newest",
+        sortOldest: "Oldest",
+        sortRating: "Highest rated",
+        sortName: "Name A–Z",
+        viewGrid: "Grid",
+        viewList: "List",
+        viewGroup: "By district",
+        catAll: "All",
+        cat_food: "Food & Drink",
+        cat_cafe: "Cafe",
+        cat_checkin: "Check-in",
+        cat_entertainment: "Entertainment",
+        cat_other: "Shopping & Other",
+        modalAddTitle: "Add new place",
+        modalEditTitle: "Edit place",
+        urlLabel: "Post / Google Maps URL (auto-extract)",
+        extractBtn: "Extract",
+        nameLabel: "Place name *",
+        districtLabel: "District / Area",
+        categoryLabel: "Category",
+        statusLabel: "Status",
+        ratingLabel: "Rating",
+        addressLabel: "Street address",
+        noteLabel: "Notes / Must-try items",
+        photosLabel: "Photos (max 6 — auto-compressed WebP 720px)",
+        uploadPhotoBtn: "Upload photos",
+        photoUrlPlaceholder: "Or paste image URL https://...",
+        cancelBtn: "Cancel",
+        saveBtn: "Save place",
+        deleteBtn: "Delete",
+        editBtn: "Edit",
+        openLink: "Open link",
+        coverBadge: "Cover",
+        randomTitle: "Random Picker",
+        randomWishlistOnly: "Pick only from \"Wishlist\"",
+        randomHint: "Click below to randomly pick a spot!",
+        spinBtn: "Spin a spot",
+        confirmTitle: "Confirm deletion",
+        confirmDeleteMsg: "Are you sure you want to delete this place?",
+        emptyList: "No places match your current filters.",
+        randomEmpty: "No matching places available to pick!",
+        extracting: "Analyzing link...",
+        extractMapsSuccess: "Extracted place name from Google Maps!",
+        extractSuccess: "Metadata extracted successfully!",
+        extractGarbage: "Platform blocked auto-title (returned login/bot wall). Please enter the name manually.",
+        extractFail: "Could not auto-extract from this URL. Please enter the place name manually.",
+        invalidUrl: "Invalid URL (only http:// or https:// allowed).",
+        maxPhotosReached: "Maximum limit of 6 photos per place reached.",
+        payloadTooLarge: "Total document size exceeds 900 KB. Remove 1–2 photos before saving.",
+        saveSuccess: "Place saved!",
+        updateSuccess: "Place updated!",
+        deleteSuccess: "Place deleted!",
+        permissionDenied: "Firestore permission denied. Check Firestore Rules and sign-in status.",
+        genericError: "Error: "
+      },
+      zh: {
+        subtitle: "河内探店与打卡清单",
+        randomBtn: "今天去哪？",
+        addBtn: "添加地点",
+        loginGoogle: "使用 Google 登录",
+        logout: "退出登录",
+        welcomeTitle: "欢迎使用 Hanoi Wanderlist",
+        welcomeDesc: "使用 Google 账号登录，同步您的专属河内美食、咖啡馆和打卡地清单。",
+        overview: "总览",
+        statTotal: "总计",
+        statVisited: "已去过",
+        statWishlist: "想去",
+        heatmapTitle: "河内12郡热度图",
+        clearFilter: "清除筛选",
+        searchPlaceholder: "搜索店名、地址、备注...",
+        allDistricts: "全部区域",
+        statusAll: "全部状态",
+        statusWishlist: "想去",
+        statusVisited: "已去过",
+        sortNewest: "最新添加",
+        sortOldest: "最早添加",
+        sortRating: "评分最高",
+        sortName: "名称 A–Z",
+        viewGrid: "网格",
+        viewList: "列表",
+        viewGroup: "按区域分组",
+        catAll: "全部",
+        cat_food: "美食",
+        cat_cafe: "咖啡",
+        cat_checkin: "打卡",
+        cat_entertainment: "娱乐",
+        cat_other: "购物及其他",
+        modalAddTitle: "添加新地点",
+        modalEditTitle: "编辑地点",
+        urlLabel: "帖子 / Google 地图链接（自动提取）",
+        extractBtn: "提取",
+        nameLabel: "地点名称 *",
+        districtLabel: "所属区域",
+        categoryLabel: "分类",
+        statusLabel: "状态",
+        ratingLabel: "评分",
+        addressLabel: "详细地址",
+        noteLabel: "备注 / 推荐菜品",
+        photosLabel: "图片（最多6张 — 自动压缩 WebP 720px）",
+        uploadPhotoBtn: "本地上传",
+        photoUrlPlaceholder: "或粘贴图片链接 https://...",
+        cancelBtn: "取消",
+        saveBtn: "保存地点",
+        deleteBtn: "删除",
+        editBtn: "编辑",
+        openLink: "打开链接",
+        coverBadge: "封面",
+        randomTitle: "随机推荐",
+        randomWishlistOnly: "仅从“想去”列表中抽取",
+        randomHint: "点击下方按钮随机抽取一个地点！",
+        spinBtn: "随机抽取",
+        confirmTitle: "确认删除",
+        confirmDeleteMsg: "确定要删除这个地点吗？",
+        emptyList: "没有符合当前筛选条件的地点。",
+        randomEmpty: "没有可供抽取的地点！",
+        extracting: "正在解析链接...",
+        extractMapsSuccess: "已从 Google 地图提取地点名称！",
+        extractSuccess: "链接信息提取成功！",
+        extractGarbage: "平台拦截了自动抓取（返回登录页）。请手动输入地点名称。",
+        extractFail: "无法自动提取此链接内容，请手动输入名称。",
+        invalidUrl: "无效的链接（仅支持 http:// 或 https://）。",
+        maxPhotosReached: "每个地点最多只能保存 6 张图片。",
+        payloadTooLarge: "数据总大小超过 900 KB，请删除 1–2 张图片后再保存。",
+        saveSuccess: "保存成功！",
+        updateSuccess: "更新成功！",
+        deleteSuccess: "删除成功！",
+        permissionDenied: "Firestore 权限不足，请检查安全规则或重新登录。",
+        genericError: "发生错误："
+      }
+    };
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let currentLang = localStorage.getItem("hw_lang") || "vi";
     let currentUser = null;
     let unsubscribePlaces = null;
-    let allPlaces = [];
-    let selectedCategory = "ALL";
-    let currentViewMode = "grid";
-    let currentLang = localStorage.getItem("hanoi_lang") || "vi";
-
-    let modalPhotos = [];
-    let lightboxPhotos = [];
+    let places = [];
+    let selectedCategory = "all";
+    let viewMode = "grid";
+    let modalRating = 0;
+    let modalPhotos = []; // Strictly capped at MAX_PHOTOS = 6
+    let lightboxImages = [];
     let lightboxIndex = 0;
-    let lightboxPlaceName = "";
-    let pendingDeleteId = null;
+    let pendingConfirmAction = null;
 
-    function isSafeUrl(url) {
-      if (typeof url !== "string") return false;
-      const trimmed = url.trim();
-      return /^https?:\/\//i.test(trimmed) || /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed);
+    // =========================================================================
+    // SECURITY & UTILITY HELPERS
+    // =========================================================================
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.vi[key] || key;
     }
 
     function escapeHtml(str) {
-      if (!str) return "";
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      }[m]));
+      if (str == null) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    function getOptimizedImageUrl(url, width = 600) {
-      if (!url || typeof url !== "string") return "";
-      if (url.includes("res.cloudinary.com/") && url.includes("/upload/") && !url.includes("/upload/w_")) {
-        return url.replace("/upload/", `/upload/w_${width},q_auto,f_auto/`);
-      }
-      return url;
-    }
-
-    const TRUSTED_EXTRACT_DOMAINS = [
-      'google.com', 'maps.google.com', 'goo.gl', 'maps.app.goo.gl',
-      'foody.vn', 'shopeefood.vn', 'tiktok.com', 'facebook.com',
-      'fb.watch', 'instagram.com', 'youtube.com', 'youtu.be'
-    ];
-
-    const BAD_WORDS_REGEX = new RegExp(
-      '\\b(' +
-      'viet69|gaigu|checkerviet|rphang|lauxanh|thiendia|heovl|vlxx|sextop|phe18|xemsex|hentaivn|pornhub|xvideos|xnxx|onlyfans|hentai|nsfw|porn|xxx|jav|' +
-      'chịch|địt|lồn|cặc|buồi|xuất tinh|thủ dâm|làm tình|khiêu dâm|kích dục|gái gọi|loạn luân|hiếp dâm|cưỡng hiếp|' +
-      'kubet|fb88|w88|8xbet|hi88|jun88|tai xiu|tài xỉu|ca do|cá độ|nha cai|nhà cái|' +
-      'bestgore|kaotic|theync|liveleak|crazyshit|mau me|máu me|chem giet|chém giết|xac chet|xác chết|beheading|gore' +
-      ')\\b',
-      'i'
-    );
-
-    function isTrustedExtractDomain(rawUrl) {
-      if (!rawUrl) return false;
-      try {
-        const hostname = new URL(rawUrl.trim()).hostname.toLowerCase();
-        return TRUSTED_EXTRACT_DOMAINS.some((domain) => hostname === domain || hostname.endsWith("." + domain));
-      } catch {
-        return false;
-      }
-    }
-
-    function isBlockedContent(rawInput) {
-      if (!rawInput) return false;
-      return BAD_WORDS_REGEX.test(String(rawInput));
-    }
-
-    let nsfwModelPromise = null;
-    function getNsfwModel() {
-      if (!nsfwModelPromise) {
-        if (!window.nsfwjs) {
-          return Promise.reject(new Error("AI Moderation library not loaded"));
-        }
-        nsfwModelPromise = window.nsfwjs.load();
-      }
-      return nsfwModelPromise;
-    }
-
-    function hasExcessiveBloodCluster(imgEl) {
-      try {
-        const sampleSize = 128;
-        const canvas = document.createElement("canvas");
-        canvas.width = sampleSize;
-        canvas.height = sampleSize;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(imgEl, 0, 0, sampleSize, sampleSize);
-
-        const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
-        const totalPixels = sampleSize * sampleSize;
-        let crimsonPixels = 0;
-
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          if (r >= 85 && r <= 200 && g <= 35 && b <= 35 && r > g * 3.2 && r > b * 3.2) {
-            crimsonPixels++;
-          }
-        }
-        return (crimsonPixels / totalPixels) > 0.38;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    async function checkSightengineCloudSafety(file) {
-      if (!SIGHTENGINE_CONFIG.apiUser || !SIGHTENGINE_CONFIG.apiSecret) return true;
-      try {
-        const formData = new FormData();
-        formData.append("media", file);
-        formData.append("models", "nudity-2.1,gore-2.0,violence");
-        formData.append("api_user", SIGHTENGINE_CONFIG.apiUser);
-        formData.append("api_secret", SIGHTENGINE_CONFIG.apiSecret);
-
-        const res = await fetch("https://api.sightengine.com/1.0/check.json", {
-          method: "POST",
-          body: formData
-        });
-        if (!res.ok) return true;
-        const result = await res.json();
-        if (result.status !== "success") return true;
-
-        const goreProb = result.gore?.prob || 0;
-        const violenceProb = result.violence?.prob || 0;
-        const nudityRaw = result.nudity?.sexual_activity || result.nudity?.erotica || 0;
-        return goreProb < 0.45 && violenceProb < 0.55 && nudityRaw < 0.55;
-      } catch (err) {
+    function isSafeUrl(url, allowDataImage = false) {
+      if (!url || typeof url !== "string") return false;
+      const trimmed = url.trim();
+      if (/^https?:\/\/[^\s<>"']+$/i.test(trimmed)) return true;
+      if (allowDataImage && /^data:image\/(webp|jpeg|png|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
         return true;
       }
+      return false;
     }
 
-    async function checkImageElementSafety(imgEl, allowFallbackOnModelError = true) {
-      if (hasExcessiveBloodCluster(imgEl)) return false;
-      try {
-        const model = await getNsfwModel();
-        const predictions = await model.classify(imgEl);
-        const scores = Object.fromEntries(predictions.map((p) => [p.className, p.probability]));
-        const isExplicit = (scores.Porn || 0) > 0.85 || (scores.Hentai || 0) > 0.85;
-        return !isExplicit;
-      } catch (err) {
-        return allowFallbackOnModelError;
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    function openConfirm(message, onConfirm) {
+      document.getElementById("confirmMessage").textContent = message;
+      pendingConfirmAction = onConfirm;
+      document.getElementById("confirmModalBackdrop").classList.add("open");
+    }
+
+    function closeConfirm() {
+      pendingConfirmAction = null;
+      document.getElementById("confirmModalBackdrop").classList.remove("open");
+    }
+
+    function showExtractStatus(type, message) {
+      const el = document.getElementById("extractStatus");
+      if (!type || !message) {
+        el.className = "extract-status";
+        el.textContent = "";
+        return;
       }
+      el.className = `extract-status show ${type}`;
+      el.textContent = message;
     }
 
-    async function checkImageFileSafety(file) {
-      if (file?.name && isBlockedContent(file.name)) return false;
-      const objectUrl = URL.createObjectURL(file);
-      try {
-        const img = new Image();
-        img.src = objectUrl;
-        await img.decode();
-        const localSafe = await checkImageElementSafety(img, true);
-        if (!localSafe) return false;
-        return await checkSightengineCloudSafety(file);
-      } catch (err) {
-        return false;
-      } font-size: inherit;
-      } finally {
-        URL.revokeObjectURL(objectUrl);
+    function isGarbageTitle(title) {
+      if (!title || typeof title !== "string") return true;
+      const cleaned = title.trim();
+      if (cleaned.length < 2) return true;
+      return GARBAGE_TITLE_PATTERNS.some((rx) => rx.test(cleaned));
+    }
+
+    function cleanExtractedTitle(raw) {
+      return raw
+        .replace(/\s*[|\-–•]\s*(TikTok|Instagram|Facebook|Threads|Google Maps|YouTube).*$/i, "")
+        .replace(/\s+on TikTok$/i, "")
+        .replace(/\s+trên TikTok$/i, "")
+        .trim();
+    }
+
+    function detectDistrictFromText(text) {
+      if (!text) return null;
+      const lower = text.toLowerCase();
+      for (const d of DISTRICTS) {
+        if (d !== "Khác" && lower.includes(d.toLowerCase())) return d;
       }
+      return null;
     }
 
-    async function checkExternalImageSafety(url) {
-      try {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.src = url;
-        await img.decode();
-        return await checkImageElementSafety(img, false);
-      } catch (err) {
-        return false;
-      }
+    function detectCategoryFromText(text) {
+      if (!text) return null;
+      const lower = text.toLowerCase();
+      if (/\b(cà phê|cafe|coffee|matcha|trà sữa|trà chanh|roastery|latte)\b/i.test(lower)) return "cafe";
+      if (/\b(phở|bún|lẩu|nướng|quán ăn|nhà hàng|bánh mì|cơm|ốc|food|bistro|kitchen)\b/i.test(lower)) return "food";
+      if (/\b(check-in|bảo tàng|museum|hồ tây|hồ gươm|phố cổ|triển lãm|chụp ảnh)\b/i.test(lower)) return "checkin";
+      if (/\b(rạp|chiếu phim|khu vui chơi|boardgame|bar|pub|club|karaoke|bowling)\b/i.test(lower)) return "entertainment";
+      return null;
     }
 
-    const i18n = {
-      vi: {
-        pageTitle: "Hanoi Wanderlist - Bản đồ ăn chơi Hà Nội",
-        headerSubtitle: "Cẩm nang quán xá, ẩm thực & tọa độ chill Thủ đô",
-        syncOffline: "Chưa đăng nhập",
-        syncing: "Đang đồng bộ...",
-        syncOk: "Đã đồng bộ",
-        syncError: "Lỗi quyền truy cập",
-        loginBtn: "Đăng nhập Google",
-        randomBtn: "Hôm nay đi đâu?",
-        addBtn: "+ Thêm địa điểm",
-        logout: "Đăng xuất",
-        exit: "Thoát",
-        gateTitle: "Bản đồ Hà Nội của riêng bạn",
-        gateDesc: "Lưu nhanh quán cà phê, hàng ăn ngon kèm bộ sưu tập hình ảnh kỷ niệm. Dữ liệu đồng bộ riêng tư trên mọi thiết bị.",
-        continueGoogle: "Tiếp tục với Google",
-        heroTitle: "Hành trình khám phá Hà Nội",
-        progressLabel: "Tiến độ chinh phục danh sách",
-        statTotalLabel: "Tổng đã lưu",
-        statWantLabel: "Muốn đến",
-        statVisitedLabel: "Đã ghé thăm",
-        favBadge: (n) => `❤️ ${n} quán tủ`,
-        rankNew: "🚶 Người mới dạo phố",
-        rankFoodie: "🍜 Tín đồ sành ăn",
-        rankExplorer: "🧭 Nhà thám hiểm Phố Cổ",
-        rankMaster: "👑 Thổ địa Hà Thành",
-        heatmapTitle: "Bản đồ nhiệt theo Quận",
-        heatmapSub: "Bấm vào tên quận để lọc nhanh",
-        viewAll: "Xem tất cả",
-        noDistrictStats: "Chưa có dữ liệu thống kê quận",
-        pointsUnit: "điểm",
-        categorySectionLabel: "🏷️ Phân loại địa điểm",
-        pillAll: "✨ Tất cả",
-        pillFav: "❤️ Quán tủ",
-        catCafe: "☕ Cà phê & Trà",
-        catFood: "🍜 Ẩm thực",
-        catHeritage: "🏛️ Di tích & Bảo tàng",
-        catCheckin: "🌿 Dạo chơi & Check-in",
-        catNightlife: "🍸 Nightlife & Bar",
-        catNames: {
-          "Cà phê & Trà": "Cà phê & Trà",
-          "Ẩm thực": "Ẩm thực",
-          "Di tích & Bảo tàng": "Di tích & Bảo tàng",
-          "Dạo chơi & Check-in": "Dạo chơi & Check-in",
-          "Nightlife & Bar": "Nightlife & Bar"
-        },
-        viewGrid: "⊞ Thẻ",
-        viewList: "☰ Danh sách",
-        viewGroup: "📍 Theo Quận",
-        searchPlaceholder: "Tìm tên quán, món ăn, tên phố...",
-        optAllDistrict: "Tất cả quận/huyện",
-        optOtherDistrict: "Quận/Huyện khác",
-        optAllStatus: "Trạng thái",
-        optWantStatus: "📌 Muốn đến",
-        optVisitedStatus: "✅ Đã ghé",
-        optSortNewest: "Mới nhất",
-        optSortRating: "Đánh giá cao",
-        optSortName: "Tên A-Z",
-        randomBadge: "Gợi ý chốt kèo hôm nay",
-        openMaps: "🗺️ Mở chỉ đường Maps",
-        rerollBtn: "🎲 Quay gợi ý khác",
-        emptyTitle: "Chưa tìm thấy tọa độ nào phù hợp",
-        emptySub: "Thử đổi bộ lọc hoặc thêm một quán mới vào bản đồ của bạn",
-        clearFilters: "Xóa toàn bộ bộ lọc",
-        modalAddTitle: "Thêm địa điểm mới",
-        modalEditTitle: "Chỉnh sửa địa điểm",
-        extractLabel: "✨ Dán Link để tự động điền thông tin & ảnh bìa (Google Maps, Foody, TikTok...)",
-        extractBtn: "Trích xuất",
-        extractingBtn: "Đang đọc...",
-        extractHintDefault: "Tự động tách tên quán, địa chỉ, quận/huyện & phân loại danh mục",
-        extractSuccess: "Đã trích xuất thông tin thành công!",
-        extractBotWall: "Link mạng xã hội đã lưu link gốc & bóc tách tên từ URL.",
-        extractFallback: "Không thể lấy tự động — vui lòng bổ sung tên và địa chỉ bên dưới.",
-        extractUntrustedDomain: "Tên miền lạ — đã lưu link gốc, mời bạn tự nhập tên quán.",
-        extractInvalidUrl: "Vui lòng dán đường link hợp lệ (http:// hoặc https://).",
-        extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung nên đã bị chặn.",
-        fieldName: "Tên địa điểm *",
-        namePlaceholder: "VD: Cà phê Giảng, Cháo Sườn Bà Lợi Còng...",
-        fieldDistrict: "Quận / Huyện",
-        fieldCategory: "Danh mục",
-        fieldAddress: "Địa chỉ cụ thể",
-        addressPlaceholder: "VD: 39 Hàng Điếu, Hoàn Kiếm",
-        photoGalleryTitle: "Bộ sưu tập ảnh",
-        uploadPhotosBtn: "+ Chọn nhiều ảnh từ máy",
-        uploadingPhotosBtn: "Đang kiểm duyệt & tối ưu...",
-        photoBlockedToast: (n) => `Đã chặn ${n} ảnh vi phạm tiêu chuẩn an toàn.`,
-        contentBlockedToast: "Nội dung hoặc liên kết chứa từ khóa không phù hợp, không thể lưu.",
-        photoHint: "Mọi ảnh tải lên đều được kiểm duyệt 18+ và máu me/kinh dị trước khi tối ưu WebP.",
-        coverBadge: "Ảnh bìa",
-        setCoverBtn: "Làm bìa",
-        fieldStatus: "Trạng thái",
-        optPrice1: "$ (Bình dân)",
-        optPrice2: "$$ (Vừa phải)",
-        optPrice3: "$$$ (Sang trọng)",
-        fieldPrice: "Mức giá",
-        fieldBestTime: "Giờ đẹp nhất",
-        timeNames: {
-          "Cả ngày": "Cả ngày",
-          "Buổi sáng": "Buổi sáng",
-          "Buổi trưa": "Buổi trưa",
-          "Hoàng hôn": "Hoàng hôn",
-          "Buổi tối": "Buổi tối"
-        },
-        fieldRating: "Đánh giá (1-5 sao)",
-        fieldFavorite: "❤️ Ghim vào Quán tủ",
-        fieldNote: "Ghi chú / Món nên thử",
-        notePlaceholder: "VD: Quán mở từ 7h sáng, nên gọi thêm quẩy giòn...",
-        cancelBtn: "Hủy",
-        saveBtn: "Lưu địa điểm",
-        cardVisited: "✅ Đã ghé",
-        cardWant: "📌 Muốn đến",
-        cardPhotosCount: (n) => `🖼️ ${n} ảnh`,
-        cardSource: "Gốc",
-        cardShare: "Gửi",
-        cardEdit: "Sửa",
-        cardDelete: "Xóa",
-        districtGroupHeader: (d, n) => `Quận ${d} (${n})`,
-        lightboxCounter: (i, total) => `Ảnh ${i} / ${total}`,
-        deleteModalTitle: "Xóa địa điểm này?",
-        confirmDelete: "Hành động này sẽ xóa vĩnh viễn địa điểm khỏi bản đồ cá nhân của bạn.",
-        toastCopied: "Đã chép thông tin quán — dán gửi bạn bè ngay!",
-        toastSaved: "Đã lưu vào bản đồ của bạn!",
-        toastUpdated: "Đã cập nhật địa điểm!",
-        toastDeleted: "Đã xóa địa điểm!",
-        errPayloadTooLarge: (mb) => `Dung lượng dữ liệu (${mb} MB) vượt ngưỡng an toàn. Hãy xóa bớt ảnh!`,
-        errPermission: "Dữ liệu vi phạm bộ lọc hoặc không có quyền ghi.",
-        errDocLimit: "Dữ liệu vượt quá giới hạn hệ thống.",
-        errNetwork: "Lưu thất bại do lỗi mạng. Vui lòng thử lại."
-      },
-      en: {
-        pageTitle: "Hanoi Wanderlist - Personal Hanoi City Guide",
-        headerSubtitle: "Your personal map of cafes, street food & hangout spots",
-        syncOffline: "Signed out",
-        syncing: "Syncing...",
-        syncOk: "Synced",
-        syncError: "Access error",
-        loginBtn: "Sign in with Google",
-        randomBtn: "Where today?",
-        addBtn: "+ Add Place",
-        logout: "Sign out",
-        exit: "Exit",
-        gateTitle: "Your Personal Map of Hanoi",
-        gateDesc: "Save your favorite cafes, local eateries, and photo memories. Private cloud sync across all devices.",
-        continueGoogle: "Continue with Google",
-        heroTitle: "Hanoi Exploration Journey",
-        progressLabel: "Completion progress",
-        statTotalLabel: "Total Saved",
-        statWantLabel: "Want to Go",
-        statVisitedLabel: "Visited",
-        favBadge: (n) => `❤️ ${n} favorites`,
-        rankNew: "🚶 Street Stroller",
-        rankFoodie: "🍜 Hanoi Foodie",
-        rankExplorer: "🧭 Old Quarter Explorer",
-        rankMaster: "👑 Hanoi Local Legend",
-        heatmapTitle: "District Heatmap",
-        heatmapSub: "Click a district to filter quickly",
-        viewAll: "Show all",
-        noDistrictStats: "No district statistics yet",
-        pointsUnit: "places",
-        categorySectionLabel: "🏷️ Categories",
-        pillAll: "✨ All",
-        pillFav: "❤️ Favorites",
-        catCafe: "☕ Coffee & Tea",
-        catFood: "🍜 Food & Dining",
-        catHeritage: "🏛️ Heritage & Museums",
-        catCheckin: "🌿 Sightseeing & Chill",
-        catNightlife: "🍸 Nightlife & Bars",
-        catNames: {
-          "Cà phê & Trà": "Coffee & Tea",
-          "Ẩm thực": "Food & Dining",
-          "Di tích & Bảo tàng": "Heritage & Museums",
-          "Dạo chơi & Check-in": "Sightseeing & Chill",
-          "Nightlife & Bar": "Nightlife & Bars"
-        },
-        viewGrid: "⊞ Grid",
-        viewList: "☰ List",
-        viewGroup: "📍 By District",
-        searchPlaceholder: "Search place name, dish, street...",
-        optAllDistrict: "All Districts",
-        optOtherDistrict: "Other District",
-        optAllStatus: "All Status",
-        optWantStatus: "📌 Want to Go",
-        optVisitedStatus: "✅ Visited",
-        optSortNewest: "Newest",
-        optSortRating: "Top Rated",
-        optSortName: "Name A-Z",
-        randomBadge: "Today's Random Pick",
-        openMaps: "🗺️ Open in Google Maps",
-        rerollBtn: "🎲 Pick another",
-        emptyTitle: "No matching places found",
-        emptySub: "Try adjusting your filters or add a new place to your map",
-        clearFilters: "Clear all filters",
-        modalAddTitle: "Add New Place",
-        modalEditTitle: "Edit Place",
-        extractLabel: "✨ Paste link to auto-fill info & cover photo (Google Maps, Foody, TikTok...)",
-        extractBtn: "Extract",
-        extractingBtn: "Reading...",
-        extractHintDefault: "Auto-detects name, address, district & category",
-        extractSuccess: "Extracted info successfully!",
-        extractBotWall: "Social link blocked auto-read — saved original URL & parsed name from slug.",
-        extractFallback: "Unable to auto-extract — please enter details manually.",
-        extractUntrustedDomain: "Unverified domain skipped for auto-scraping — saved original link.",
-        extractInvalidUrl: "Please paste a valid URL (http:// or https://).",
-        extractBlocked: "Blocked: Link violates content safety policy.",
-        fieldName: "Place Name *",
-        namePlaceholder: "e.g. Giang Cafe, Bun Cha Hang Quat...",
-        fieldDistrict: "District",
-        fieldCategory: "Category",
-        fieldAddress: "Street Address",
-        addressPlaceholder: "e.g. 39 Hang Dieu, Hoan Kiem",
-        photoGalleryTitle: "Photo Gallery",
-        uploadPhotosBtn: "+ Upload Photos",
-        uploadingPhotosBtn: "Scanning & optimizing...",
-        photoBlockedToast: (n) => `Blocked ${n} image(s) due to safety policy.`,
-        contentBlockedToast: "Blocked: Text or URL contains prohibited content.",
-        photoHint: "All uploaded photos are scanned for safety before WebP optimization.",
-        coverBadge: "Cover",
-        setCoverBtn: "Set cover",
-        fieldStatus: "Status",
-        optPrice1: "$ (Budget)",
-        optPrice2: "$$ (Moderate)",
-        optPrice3: "$$$ (Upscale)",
-        fieldPrice: "Price Tier",
-        fieldBestTime: "Best Time",
-        timeNames: {
-          "Cả ngày": "All Day",
-          "Buổi sáng": "Morning",
-          "Buổi trưa": "Noon",
-          "Hoàng hôn": "Sunset",
-          "Buổi tối": "Evening"
-        },
-        fieldRating: "Rating (1-5 Stars)",
-        fieldFavorite: "❤️ Pin to Favorites",
-        fieldNote: "Notes / Must-try dishes",
-        notePlaceholder: "e.g. Try the hot egg coffee, go early around 8 AM...",
-        cancelBtn: "Cancel",
-        saveBtn: "Save Place",
-        cardVisited: "✅ Visited",
-        cardWant: "📌 Want to Go",
-        cardPhotosCount: (n) => `🖼️ ${n} photos`,
-        cardSource: "Link",
-        cardShare: "Share",
-        cardEdit: "Edit",
-        cardDelete: "Delete",
-        districtGroupHeader: (d, n) => `${d} District (${n})`,
-        lightboxCounter: (i, total) => `Photo ${i} of ${total}`,
-        deleteModalTitle: "Delete this place?",
-        confirmDelete: "This will permanently remove the place from your personal map.",
-        toastCopied: "Place details copied!",
-        toastSaved: "Saved to your map!",
-        toastUpdated: "Place updated!",
-        toastDeleted: "Place deleted!",
-        errPayloadTooLarge: (mb) => `Total size (${mb} MB) exceeds safety limit. Remove 1-2 uploaded photos!`,
-        errPermission: "Invalid content or insufficient write permissions.",
-        errDocLimit: "Data exceeds system limit.",
-        errNetwork: "Save failed due to network error. Please try again."
-      },
-      zh: {
-        pageTitle: "Hanoi Wanderlist - 河内私人美食打卡地图",
-        headerSubtitle: "您的专属河内咖啡馆、地道美食与打卡坐标指南",
-        syncOffline: "未登录",
-        syncing: "同步中...",
-        syncOk: "已同步",
-        syncError: "权限错误",
-        loginBtn: "Google 登录",
-        randomBtn: "今天去哪？",
-        addBtn: "+ 添加地点",
-        logout: "退出登录",
-        exit: "退出",
-        gateTitle: "您的专属河内探索地图",
-        gateDesc: "轻松收藏心仪的咖啡馆、地道小吃与旅行照片。电脑与手机实时同步。",
-        continueGoogle: "使用 Google 账号继续",
-        heroTitle: "河内探索之旅",
-        progressLabel: "清单打卡进度",
-        statTotalLabel: "已收藏总数",
-        statWantLabel: "想去打卡",
-        statVisitedLabel: "已去过",
-        favBadge: (n) => `❤️ ${n} 个最爱`,
-        rankNew: "🚶 河内漫步新手",
-        rankFoodie: "🍜 河内美食达人",
-        rankExplorer: "🧭 古街探险家",
-        rankMaster: "👑 河内本地通",
-        heatmapTitle: "各郡热度分布",
-        heatmapSub: "点击郡名快速筛选",
-        viewAll: "查看全部",
-        noDistrictStats: "暂无各郡统计数据",
-        pointsUnit: "个地点",
-        categorySectionLabel: "🏷️ 地点分类",
-        pillAll: "✨ 全部",
-        pillFav: "❤️ 最爱私藏",
-        catCafe: "☕ 咖啡与茶饮",
-        catFood: "🍜 地道美食",
-        catHeritage: "🏛️ 古迹与博物馆",
-        catCheckin: "🌿 漫步与打卡",
-        catNightlife: "🍸 夜生活与酒吧",
-        catNames: {
-          "Cà phê & Trà": "咖啡与茶饮",
-          "Ẩm thực": "地道美食",
-          "Di tích & Bảo tàng": "古迹与博物馆",
-          "Dạo chơi & Check-in": "漫步与打卡",
-          "Nightlife & Bar": "夜生活与酒吧"
-        },
-        viewGrid: "⊞ 卡片",
-        viewList: "☰ 列表",
-        viewGroup: "📍 按郡分组",
-        searchPlaceholder: "搜索店名、美食、街道名称...",
-        optAllDistrict: "所有郡/县",
-        optOtherDistrict: "其他郡/县",
-        optAllStatus: "全部状态",
-        optWantStatus: "📌 想去",
-        optVisitedStatus: "✅ 已去过",
-        optSortNewest: "最新添加",
-        optSortRating: "评分最高",
-        optSortName: "名称排序",
-        randomBadge: "今日随机推荐",
-        openMaps: "🗺️ 打开谷歌地图导航",
-        rerollBtn: "🎲 换一个推荐",
-        emptyTitle: "未找到符合条件的地点",
-        emptySub: "请尝试调整筛选条件或添加新的打卡地点",
-        clearFilters: "清除所有筛选",
-        modalAddTitle: "添加新地点",
-        modalEditTitle: "编辑地点信息",
-        extractLabel: "✨ 粘贴链接自动填充信息与封面（Google地图、Foody、TikTok等）",
-        extractBtn: "提取信息",
-        extractingBtn: "读取中...",
-        extractHintDefault: "自动识别店名、地址、所属郡区及分类",
-        extractSuccess: "提取成功！",
-        extractBotWall: "社交平台限制自动抓取 — 已保存原链接。",
-        extractFallback: "无法自动提取 — 请在下方手动输入详情。",
-        extractUntrustedDomain: "非白名单域名 — 已保存原链接。",
-        extractInvalidUrl: "请输入有效的网址（http:// 或 https://）。",
-        extractBlocked: "该链接包含违规内容，已被系统拦截。",
-        fieldName: "地点名称 *",
-        namePlaceholder: "例如：Giang 鸡蛋咖啡、三十六行街烤肉米线...",
-        fieldDistrict: "所属郡 / 县",
-        fieldCategory: "分类",
-        fieldAddress: "详细地址",
-        addressPlaceholder: "例如：还剑郡行吊街39号",
-        photoGalleryTitle: "地点相册",
-        uploadPhotosBtn: "+ 从本地选择多张照片",
-        uploadingPhotosBtn: "正在安全审核与优化...",
-        photoBlockedToast: (n) => `已拦截 ${n} 张不符合安全规范的图片。`,
-        contentBlockedToast: "内容或链接包含违规信息，无法保存。",
-        photoHint: "所有上传图片均经过安全审核并自动优化为轻量 WebP 格式。",
-        coverBadge: "封面",
-        setCoverBtn: "设为封面",
-        fieldStatus: "打卡状态",
-        optPrice1: "$ (平价实惠)",
-        optPrice2: "$$ (适中)",
-        optPrice3: "$$$ (高端精致)",
-        fieldPrice: "消费水平",
-        fieldBestTime: "最佳时间",
-        timeNames: {
-          "Cả ngày": "全天皆宜",
-          "Buổi sáng": "早晨",
-          "Buổi trưa": "中午",
-          "Hoàng hôn": "日落时分",
-          "Buổi tối": "夜晚"
-        },
-        fieldRating: "评分 (1-5 星)",
-        fieldFavorite: "❤️ 设为最爱私藏",
-        fieldNote: "备注 / 必点推荐",
-        notePlaceholder: "例如：推荐热鸡蛋咖啡，建议早上8点左右去...",
-        cancelBtn: "取消",
-        saveBtn: "保存地点",
-        cardVisited: "✅ 已去过",
-        cardWant: "📌 想去",
-        cardPhotosCount: (n) => `🖼️ ${n} 张照片`,
-        cardSource: "原链接",
-        cardShare: "分享",
-        cardEdit: "编辑",
-        cardDelete: "删除",
-        districtGroupHeader: (d, n) => `${d} (${n})`,
-        lightboxCounter: (i, total) => `第 ${i} / ${total} 张`,
-        deleteModalTitle: "确定删除该地点吗？",
-        confirmDelete: "此操作将从您的私人地图中永久删除该地点。",
-        toastCopied: "已复制地点详情！",
-        toastSaved: "已保存到您的地图！",
-        toastUpdated: "地点信息已更新！",
-        toastDeleted: "已删除该地点！",
-        errPayloadTooLarge: (mb) => `总数据量 (${mb} MB) 超过安全阈值，请删除 1-2 张图片！`,
-        errPermission: "内容不合规或无写入权限。",
-        errDocLimit: "数据超过系统限制。",
-        errNetwork: "网络异常导致保存失败，请重试。"
-      }
-    };
-
-    function t(key, ...args) {
-      const dict = i18n[currentLang] || i18n.vi;
-      const val = dict[key] !== undefined ? dict[key] : i18n.vi[key];
-      return typeof val === "function" ? val(...args) : val;
-    }
-
-    function initCustomSelects() {
-      document.querySelectorAll("select[data-custom-select]").forEach((sel) => {
-        if (sel.dataset.customized === "true") return;
-        sel.dataset.customized = "true";
-        sel.classList.add("hidden");
-
-        const wrapper = document.createElement("div");
-        wrapper.className = "relative custom-select-wrapper w-full";
-        sel.parentNode.insertBefore(wrapper, sel);
-        wrapper.appendChild(sel);
-
-        const trigger = document.createElement("button");
-        trigger.type = "button";
-        trigger.className = "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2 hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer transition";
-        trigger.innerHTML = `<span class="custom-select-label truncate"></span><span class="text-[10px] text-slate-400 shrink-0">▼</span>`;
-        wrapper.appendChild(trigger);
-
-        const menu = document.createElement("div");
-        menu.className = "custom-select-menu hidden absolute left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-50";
-        menu.style.display = "none";
-        wrapper.appendChild(menu);
-
-        trigger.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const isHidden = menu.classList.contains("hidden") || menu.style.display === "none";
-          document.querySelectorAll(".custom-select-menu").forEach((m) => {
-            m.classList.add("hidden");
-            m.style.display = "none";
-          });
-          if (isHidden) {
-            menu.classList.remove("hidden");
-            menu.style.display = "block";
-          }
-        });
-      });
-      syncCustomSelects();
-    }
-
-    function syncCustomSelects() {
-      document.querySelectorAll(".custom-select-wrapper").forEach((wrapper) => {
-        const sel = wrapper.querySelector("select");
-        const label = wrapper.querySelector(".custom-select-label");
-        const menu = wrapper.querySelector(".custom-select-menu");
-        if (!sel || !label || !menu) return;
-
-        const selectedOpt = sel.options[sel.selectedIndex];
-        label.textContent = selectedOpt ? selectedOpt.textContent : "";
-
-        menu.innerHTML = Array.from(sel.options).map((opt, idx) => {
-          const active = idx === sel.selectedIndex;
-          return `
-            <button type="button" data-idx="${idx}"
-              class="w-full text-left px-3.5 py-2 text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
-                active
-                  ? "bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium"
-              }">
-              <span class="truncate">${escapeHtml(opt.textContent)}</span>
-              ${active ? '<span class="text-amber-600 dark:text-amber-400 text-[11px]">✓</span>' : ""}
-            </button>
-          `;
-        }).join("");
-
-        menu.querySelectorAll("button").forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            sel.selectedIndex = Number(btn.dataset.idx);
-            sel.dispatchEvent(new Event("change"));
-            menu.classList.add("hidden");
-            menu.style.display = "none";
-            syncCustomSelects();
-          });
-        });
-      });
-    }
-
-    document.addEventListener("click", () => {
-      document.querySelectorAll(".custom-select-menu").forEach((m) => {
-        m.classList.add("hidden");
-        m.style.display = "none";
-      });
-    });
-
-    window.changeLanguage = function(lang) {
-      currentLang = lang;
-      localStorage.setItem("hanoi_lang", lang);
-      document.documentElement.lang = lang;
-      applyTranslations();
-    };
-
-    function applyTranslations() {
-      document.title = t("pageTitle");
-      document.getElementById("langSelect").value = currentLang;
-      document.getElementById("headerSubtitle").textContent = t("headerSubtitle");
-
-      document.querySelectorAll("[data-i18n]").forEach((el) => {
-        const key = el.getAttribute("data-i18n");
-        el.textContent = t(key);
-      });
-
-      document.getElementById("searchInput").placeholder = t("searchPlaceholder");
-      document.getElementById("placeName").placeholder = t("namePlaceholder");
-      document.getElementById("placeAddress").placeholder = t("addressPlaceholder");
-      document.getElementById("placeNote").placeholder = t("notePlaceholder");
-      document.getElementById("photoGalleryTitle").textContent = t("photoGalleryTitle");
-
-      const pillMap = {
-        "ALL": t("pillAll"),
-        "FAV": t("pillFav"),
-        "Cà phê & Trà": t("catCafe"),
-        "Ẩm thực": t("catFood"),
-        "Di tích & Bảo tàng": t("catHeritage"),
-        "Dạo chơi & Check-in": t("catCheckin"),
-        "Nightlife & Bar": t("catNightlife")
-      };
-      document.querySelectorAll(".cat-pill").forEach((btn) => {
-        const cat = btn.dataset.cat;
-        if (pillMap[cat]) btn.textContent = pillMap[cat];
-      });
-
-      document.getElementById("optAllDistrict").textContent = t("optAllDistrict");
-      document.getElementById("optOtherDistrict").textContent = t("optOtherDistrict");
-      document.getElementById("optModalOtherDistrict").textContent = t("optOtherDistrict");
-      document.getElementById("optAllStatus").textContent = t("optAllStatus");
-      document.getElementById("optWantStatus").textContent = t("optWantStatus");
-      document.getElementById("optVisitedStatus").textContent = t("optVisitedStatus");
-      document.getElementById("optModalWant").textContent = t("optWantStatus");
-      document.getElementById("optModalVisited").textContent = t("optVisitedStatus");
-      document.getElementById("optSortNewest").textContent = t("optSortNewest");
-      document.getElementById("optSortRating").textContent = t("optSortRating");
-      document.getElementById("optSortName").textContent = t("optSortName");
-
-      document.getElementById("catOptCafe").textContent = t("catCafe");
-      document.getElementById("catOptFood").textContent = t("catFood");
-      document.getElementById("catOptHeritage").textContent = t("catHeritage");
-      document.getElementById("catOptCheckin").textContent = t("catCheckin");
-      document.getElementById("catOptNightlife").textContent = t("catNightlife");
-
-      document.getElementById("optPrice1").textContent = t("optPrice1");
-      document.getElementById("optPrice2").textContent = t("optPrice2");
-      document.getElementById("optPrice3").textContent = t("optPrice3");
-
-      const tn = t("timeNames");
-      document.getElementById("optTimeAll").textContent = tn["Cả ngày"];
-      document.getElementById("optTimeMorning").textContent = tn["Buổi sáng"];
-      document.getElementById("optTimeNoon").textContent = tn["Buổi trưa"];
-      document.getElementById("optTimeSunset").textContent = tn["Hoàng hôn"];
-      document.getElementById("optTimeNight").textContent = tn["Buổi tối"];
-
-      document.getElementById("syncStatusText").textContent = currentUser ? t("syncOk") : t("syncOffline");
-
-      syncCustomSelects();
-      updateStats();
-      renderDistrictChart();
-      renderModalPhotoPreview();
-      if (currentUser) window.renderPlaces();
-    }
-
-    if (localStorage.getItem("hanoi_theme") === "dark") {
-      document.documentElement.classList.add("dark");
-      document.getElementById("themeIcon").textContent = "☀️";
-    }
-
-    window.toggleDarkMode = function() {
-      const isDark = document.documentElement.classList.toggle("dark");
-      localStorage.setItem("hanoi_theme", isDark ? "dark" : "light");
-      document.getElementById("themeIcon").textContent = isDark ? "☀️" : "🌙";
-    };
-
-    const categoryThemes = {
-      "Cà phê & Trà": { banner: "from-amber-500 via-yellow-600 to-orange-700", emoji: "☕", bgDecor: "☕" },
-      "Ẩm thực": { banner: "from-orange-500 via-rose-500 to-red-600", emoji: "🍜", bgDecor: "🥢" },
-      "Di tích & Bảo tàng": { banner: "from-indigo-600 via-blue-600 to-cyan-700", emoji: "🏛️", bgDecor: "🏯" },
-      "Dạo chơi & Check-in": { banner: "from-emerald-500 via-teal-600 to-cyan-700", emoji: "🌿", bgDecor: "📸" },
-      "Nightlife & Bar": { banner: "from-purple-600 via-fuchsia-600 to-pink-600", emoji: "🍸", bgDecor: "✨" }
-    };
-
-    const samplePlaces = [
-      {
-        name: "Cà phê Giảng",
-        district: "Hoàn Kiếm",
-        category: "Cà phê & Trà",
-        address: "Ngõ 39 Nguyễn Hữu Huân, Hoàn Kiếm",
-        status: "want",
-        price: "$",
-        bestTime: "Buổi sáng",
-        rating: 5,
-        favorite: true,
-        note: "Cái nôi của cà phê trứng Hà Nội, nên thử cà phê trứng nóng hoặc cacao trứng."
-      },
-      {
-        name: "Hoàng Thành Thăng Long",
-        district: "Ba Đình",
-        category: "Di tích & Bảo tàng",
-        address: "19C Hoàng Diệu, Ba Đình",
-        status: "want",
-        price: "$",
-        bestTime: "Buổi sáng",
-        rating: 5,
-        favorite: false,
-        note: "Di sản văn hóa thế giới giữa lòng Thủ đô, kiến trúc cổ kính rất đẹp để chụp ảnh."
-      },
-      {
-        name: "Bún Chả Hàng Quạt",
-        district: "Hoàn Kiếm",
-        category: "Ẩm thực",
-        address: "Ngõ 74 Hàng Quạt, Hoàn Kiếm",
-        status: "want",
-        price: "$",
-        bestTime: "Buổi trưa",
-        rating: 5,
-        favorite: true,
-        note: "Quán bún chả nằm sâu trong ngõ nhỏ phố cổ, chả nướng thơm đậm vị, nên đi sớm trước 12h."
-      },
-      {
-        name: "Đường Thanh Niên & Hồ Tây",
-        district: "Tây Hồ",
-        category: "Dạo chơi & Check-in",
-        address: "Đường Thanh Niên, Tây Hồ",
-        status: "want",
-        price: "$",
-        bestTime: "Hoàng hôn",
-        rating: 5,
-        favorite: false,
-        note: "Cung đường lãng mạn nhất Hà Nội lúc hoàng hôn buông xuống mặt hồ."
-      }
-    ];
-
-    function isCloudinaryEnabled() {
-      return Boolean(CLOUDINARY_CONFIG.cloudName && CLOUDINARY_CONFIG.uploadPreset);
-    }
-
-    async function uploadToCloudinary(file) {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
-      formData.append("folder", "hanoi_wanderlist");
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`, {
-        method: "POST",
-        body: formData
-      });
-      if (!res.ok) throw new Error("Cloudinary upload failed");
-      const data = await res.json();
-      return data.secure_url;
-    }
-
-    function compressImageFile(file, maxWidth = 720, initialQuality = 0.68) {
+    // =========================================================================
+    // WEBP IMAGE COMPRESSION (720px)
+    // =========================================================================
+    function compressImageToWebP(file, maxDim = 720, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
+        reader.onerror = () => reject(new Error("File read failed"));
         reader.onload = (e) => {
           const img = new Image();
+          img.onerror = () => reject(new Error("Image decode failed"));
           img.onload = () => {
-            const canvas = document.createElement("canvas");
             let { width, height } = img;
-            if (width > maxWidth) {
-              height = Math.round((height * maxWidth) / width);
-              width = maxWidth;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
             }
+            const canvas = document.createElement("canvas");
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
 
-            let dataUrl = canvas.toDataURL("image/webp", initialQuality);
+            let dataUrl = canvas.toDataURL("image/webp", quality);
             if (!dataUrl.startsWith("data:image/webp")) {
-              dataUrl = canvas.toDataURL("image/jpeg", initialQuality);
+              dataUrl = canvas.toDataURL("image/jpeg", quality);
             }
-            if (dataUrl.length > 190000) {
-              const fallbackUrl = canvas.toDataURL("image/webp", 0.5);
-              dataUrl = fallbackUrl.startsWith("data:image/webp") ? fallbackUrl : canvas.toDataURL("image/jpeg", 0.5);
+            // Adaptive step-down if single image exceeds ~220 KB
+            if (dataUrl.length > 220 * 1024) {
+              const lowerUrl = canvas.toDataURL("image/webp", 0.6);
+              dataUrl = lowerUrl.startsWith("data:image/webp")
+                ? lowerUrl
+                : canvas.toDataURL("image/jpeg", 0.6);
             }
             resolve(dataUrl);
           };
-          img.onerror = () => reject(new Error("Invalid image format"));
           img.src = e.target.result;
         };
-        reader.onerror = () => reject(new Error("File read error"));
         reader.readAsDataURL(file);
       });
     }
 
-    function getPayloadSizeBytes(dataObj) {
-      return new Blob([JSON.stringify(dataObj)]).size;
+    // =========================================================================
+    // I18N & STATIC SELECTORS RENDERING
+    // =========================================================================
+    function applyLanguage() {
+      localStorage.setItem("hw_lang", currentLang);
+      document.documentElement.lang = currentLang;
+
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.lang === currentLang);
+      });
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+
+      populateSelectOptions();
+      renderCategoryPills();
+      renderAuthArea();
+      renderDashboard();
     }
 
-    window.handlePhotoFiles = async function(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
+    function populateSelectOptions() {
+      const distFilter = document.getElementById("districtFilter");
+      const prevDistFilter = distFilter.value || "all";
+      distFilter.innerHTML = `<option value="all">${escapeHtml(t("allDistricts"))}</option>` +
+        DISTRICTS.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      distFilter.value = prevDistFilter;
 
-      const useCloud = isCloudinaryEnabled();
-      const maxAllowed = useCloud ? 12 : 6;
-      const currentUploadCount = useCloud
-        ? modalPhotos.length
-        : modalPhotos.filter((src) => src.startsWith("data:image/")).length;
-      const remainingSlots = Math.max(0, maxAllowed - currentUploadCount);
+      const placeDist = document.getElementById("placeDistrict");
+      const prevPlaceDist = placeDist.value || DISTRICTS[0];
+      placeDist.innerHTML = DISTRICTS.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      placeDist.value = DISTRICTS.includes(prevPlaceDist) ? prevPlaceDist : DISTRICTS[0];
 
-      if (remainingSlots === 0) {
-        showToast(`Tối đa ${maxAllowed} ảnh tải lên mỗi địa điểm.`, "error");
-        event.target.value = "";
-        return;
-      }
-
-      const btnTextEl = document.getElementById("uploadPhotoBtnText");
-      const fileInputEl = document.getElementById("photoFileInput");
-      fileInputEl.disabled = true;
-      btnTextEl.textContent = t("uploadingPhotosBtn");
-
-      const filesToProcess = files.slice(0, remainingSlots);
-      let blockedCount = 0;
-
-      for (const file of filesToProcess) {
-        try {
-          const isSafe = await checkImageFileSafety(file);
-          if (!isSafe) {
-            blockedCount++;
-            continue;
-          }
-
-          const resultUrl = useCloud
-            ? await uploadToCloudinary(file)
-            : await compressImageFile(file);
-          modalPhotos.push(resultUrl);
-          renderModalPhotoPreview();
-        } catch (err) {
-          showToast(t("errNetwork"), "error");
-        }
-      }
-
-      if (blockedCount > 0) {
-        showToast(t("photoBlockedToast", blockedCount), "error");
-      }
-
-      fileInputEl.disabled = false;
-      btnTextEl.textContent = t("uploadPhotosBtn");
-      event.target.value = "";
-    };
-
-    window.removeModalPhoto = function(index) {
-      modalPhotos.splice(index, 1);
-      renderModalPhotoPreview();
-    };
-
-    window.setCoverPhoto = function(index) {
-      if (index <= 0 || index >= modalPhotos.length) return;
-      const [chosen] = modalPhotos.splice(index, 1);
-      modalPhotos.unshift(chosen);
-      renderModalPhotoPreview();
-    };
-
-    function renderModalPhotoPreview() {
-      const container = document.getElementById("modalPhotoPreview");
-      document.getElementById("photoCountLabel").textContent = modalPhotos.length;
-      if (modalPhotos.length === 0) {
-        container.innerHTML = "";
-        return;
-      }
-      container.innerHTML = modalPhotos.map((src, idx) => `
-        <div class="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100">
-          <img src="${escapeHtml(getOptimizedImageUrl(src, 300))}" alt="Photo ${idx + 1}" class="w-full h-full object-cover" />
-          ${idx === 0
-            ? `<span class="absolute bottom-1 left-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-500 text-white">${t("coverBadge")}</span>`
-            : `<button type="button" onclick="setCoverPhoto(${idx})" class="opacity-0 group-hover:opacity-100 absolute bottom-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-black/75 text-white transition cursor-pointer">${t("setCoverBtn")}</button>`
-          }
-          <button type="button" onclick="removeModalPhoto(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center hover:bg-rose-600 cursor-pointer">✕</button>
-        </div>
-      `).join("");
+      const placeCat = document.getElementById("placeCategory");
+      const prevPlaceCat = placeCat.value || "food";
+      placeCat.innerHTML = CATEGORIES.map((c) =>
+        `<option value="${c.id}">${c.icon} ${escapeHtml(t("cat_" + c.id))}</option>`
+      ).join("");
+      placeCat.value = prevPlaceCat;
     }
 
-    window.openLightbox = function(placeId, startIndex = 0) {
-      const place = allPlaces.find((p) => p.id === placeId);
-      const safeImgs = (place?.images || []).filter(isSafeUrl);
-      if (!place || safeImgs.length === 0) return;
-      lightboxPhotos = safeImgs;
-      lightboxIndex = startIndex;
-      lightboxPlaceName = place.name;
-      updateLightboxView();
-      const modal = document.getElementById("lightboxModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    };
+    function renderCategoryPills() {
+      const container = document.getElementById("categoryPills");
+      const allBtn = `<button class="pill ${selectedCategory === "all" ? "active" : ""}" data-cat="all">${escapeHtml(t("catAll"))}</button>`;
+      const catBtns = CATEGORIES.map((c) =>
+        `<button class="pill ${selectedCategory === c.id ? "active" : ""}" data-cat="${c.id}">${c.icon} ${escapeHtml(t("cat_" + c.id))}</button>`
+      ).join("");
+      container.innerHTML = allBtn + catBtns;
 
-    window.closeLightbox = function() {
-      const modal = document.getElementById("lightboxModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-
-    window.prevLightboxPhoto = function() {
-      if (lightboxPhotos.length <= 1) return;
-      lightboxIndex = (lightboxIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length;
-      updateLightboxView();
-    };
-
-    window.nextLightboxPhoto = function() {
-      if (lightboxPhotos.length <= 1) return;
-      lightboxIndex = (lightboxIndex + 1) % lightboxPhotos.length;
-      updateLightboxView();
-    };
-
-    function updateLightboxView() {
-      document.getElementById("lightboxImg").src = getOptimizedImageUrl(lightboxPhotos[lightboxIndex], 1280);
-      document.getElementById("lightboxTitle").textContent = lightboxPlaceName;
-      document.getElementById("lightboxCounter").textContent = t("lightboxCounter", lightboxIndex + 1, lightboxPhotos.length);
-      const showNav = lightboxPhotos.length > 1;
-      document.getElementById("lbPrevBtn").style.display = showNav ? "flex" : "none";
-      document.getElementById("lbNextBtn").style.display = showNav ? "flex" : "none";
+      container.querySelectorAll(".pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedCategory = btn.dataset.cat;
+          renderCategoryPills();
+          renderPlaces();
+        });
+      });
     }
 
-    document.addEventListener("keydown", (e) => {
-      const lb = document.getElementById("lightboxModal");
-      if (!lb.classList.contains("hidden")) {
-        if (e.key === "Escape") closeLightbox();
-        if (e.key === "ArrowLeft") prevLightboxPhoto();
-        if (e.key === "ArrowRight") nextLightboxPhoto();
-      }
-      const delModal = document.getElementById("deleteModal");
-      if (!delModal.classList.contains("hidden") && e.key === "Escape") {
-        closeDeleteModal();
-      }
-    });
-
-    window.loginWithGoogle = async function() {
+    // =========================================================================
+    // AUTHENTICATION
+    // =========================================================================
+    async function handleGoogleLogin() {
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
-        showToast("Auth error: " + (err.code || err.message), "error");
+        if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
+          await signInWithRedirect(auth, provider);
+        } else {
+          showToast(t("genericError") + err.message, "error");
+        }
       }
-    };
+    }
 
-    window.logoutUser = async function() {
-      await signOut(auth);
-    };
+    function renderAuthArea() {
+      const authArea = document.getElementById("authArea");
+      if (!currentUser) {
+        authArea.innerHTML = `<button class="btn btn-secondary" id="loginBtn">${escapeHtml(t("loginGoogle"))}</button>`;
+        document.getElementById("loginBtn").addEventListener("click", handleGoogleLogin);
+        return;
+      }
+
+      const safePhoto = isSafeUrl(currentUser.photoURL) ? escapeHtml(currentUser.photoURL) : "";
+      const displayName = escapeHtml(currentUser.displayName || currentUser.email || "User");
+      authArea.innerHTML = `
+        <div class="user-pill">
+          ${safePhoto ? `<img class="user-avatar" src="${safePhoto}" alt="" referrerpolicy="no-referrer" />` : ""}
+          <span>${displayName}</span>
+          <button class="mini-btn" id="logoutBtn" style="margin-left: 4px;">${escapeHtml(t("logout"))}</button>
+        </div>
+      `;
+      document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+    }
 
     onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      renderAuthArea();
+
       if (unsubscribePlaces) {
         unsubscribePlaces();
         unsubscribePlaces = null;
       }
-      currentUser = user;
-      const loginBtn = document.getElementById("loginBtn");
-      const userControls = document.getElementById("userControls");
-      const authGate = document.getElementById("authGate");
-      const appMain = document.getElementById("appMain");
 
       if (user) {
-        loginBtn.classList.add("hidden");
-        userControls.classList.remove("hidden");
-        userControls.classList.add("flex");
-        authGate.classList.add("hidden");
-        authGate.classList.remove("flex");
-        appMain.classList.remove("hidden");
-        document.getElementById("userName").textContent = user.displayName || user.email;
-        document.getElementById("userAvatar").src = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || "U")}&background=f59e0b&color=fff`;
-        subscribeToUserPlaces(user.uid);
+        document.getElementById("authGate").style.display = "none";
+        document.getElementById("appContent").style.display = "block";
+        subscribeUserPlaces(user.uid);
       } else {
-        loginBtn.classList.remove("hidden");
-        userControls.classList.add("hidden");
-        userControls.classList.remove("flex");
-        authGate.classList.remove("hidden");
-        authGate.classList.add("flex");
-        appMain.classList.add("hidden");
-        setSyncBadge("offline", t("syncOffline"));
-        allPlaces = [];
+        places = [];
+        document.getElementById("authGate").style.display = "block";
+        document.getElementById("appContent").style.display = "none";
       }
     });
 
-    function subscribeToUserPlaces(uid) {
-      setSyncBadge("syncing", t("syncing"));
-      const userQuery = query(placesCol, where("userId", "==", uid));
-      const seedFlagKey = `hanoi_seeded_${uid}`;
-
-      unsubscribePlaces = onSnapshot(userQuery, async (snapshot) => {
-        if (snapshot.empty && !localStorage.getItem(seedFlagKey)) {
-          localStorage.setItem(seedFlagKey, "true");
-          for (const item of samplePlaces) {
-            await addDoc(placesCol, { ...item, userId: uid, createdAt: serverTimestamp() });
+    function subscribeUserPlaces(uid) {
+      const q = query(collection(db, COLLECTION_NAME), where("userId", "==", uid));
+      unsubscribePlaces = onSnapshot(
+        q,
+        (snapshot) => {
+          places = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderDashboard();
+        },
+        (err) => {
+          console.error(err);
+          if (err.code === "permission-denied") {
+            showToast(t("permissionDenied"), "error");
+          } else {
+            showToast(t("genericError") + err.message, "error");
           }
-          return;
         }
-        allPlaces = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setSyncBadge("ok", t("syncOk"));
-        updateStats();
-        renderDistrictChart();
-        window.renderPlaces();
-      }, (error) => {
-        setSyncBadge("error", t("syncError"));
-      });
+      );
     }
 
-    function setSyncBadge(state, text) {
-      const badge = document.getElementById("syncStatus");
-      const label = document.getElementById("syncStatusText");
-      label.textContent = text;
-      const dotColors = {
-        ok: "bg-emerald-500",
-        syncing: "bg-amber-500",
-        offline: "bg-slate-400",
-        error: "bg-rose-500"
-      };
-      const dot = badge.querySelector("span:first-child");
-      dot.className = `w-1.5 h-1.5 rounded-full ${dotColors[state] || "bg-slate-400"}`;
-    }
-
-    function updateStats() {
-      const total = allPlaces.length;
-      const visited = allPlaces.filter((p) => p.status === "visited").length;
-      const want = total - visited;
-      const favCount = allPlaces.filter((p) => p.favorite).length;
-      const pct = total > 0 ? Math.round((visited / total) * 100) : 0;
+    // =========================================================================
+    // DASHBOARD, HEATMAP & PLACES RENDERING
+    // =========================================================================
+    function renderDashboard() {
+      const total = places.length;
+      const visited = places.filter((p) => p.status === "visited").length;
+      const wishlist = total - visited;
 
       document.getElementById("statTotal").textContent = total;
-      document.getElementById("statWant").textContent = want;
       document.getElementById("statVisited").textContent = visited;
-      document.getElementById("favCounterBadge").textContent = t("favBadge", favCount);
-      document.getElementById("progressText").textContent = `${pct}% (${visited}/${total})`;
-      document.getElementById("progressBar").style.width = `${pct}%`;
+      document.getElementById("statWishlist").textContent = wishlist;
 
-      const rankEl = document.getElementById("explorerRank");
-      if (visited >= 20) rankEl.textContent = t("rankMaster");
-      else if (visited >= 10) rankEl.textContent = t("rankExplorer");
-      else if (visited >= 3) rankEl.textContent = t("rankFoodie");
-      else rankEl.textContent = t("rankNew");
+      renderHeatmap();
+      renderPlaces();
     }
 
-    window.filterByDistrict = function(dist) {
-      const sel = document.getElementById("filterDistrict");
-      sel.value = dist;
-      syncCustomSelects();
-      renderPlaces();
-    };
-
-    function renderDistrictChart() {
-      const container = document.getElementById("districtChart");
-      if (allPlaces.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">${t("noDistrictStats")}</p>`;
-        return;
-      }
+    function renderHeatmap() {
+      const grid = document.getElementById("heatmapGrid");
+      const activeDistrict = document.getElementById("districtFilter").value;
       const counts = {};
-      allPlaces.forEach((p) => {
-        const d = p.district || "Khác";
+      DISTRICTS.forEach((d) => (counts[d] = 0));
+      places.forEach((p) => {
+        const d = DISTRICTS.includes(p.district) ? p.district : "Khác";
         counts[d] = (counts[d] || 0) + 1;
       });
-      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      const maxVal = sorted[0][1];
 
-      container.innerHTML = sorted.map(([dist, count]) => {
-        const pct = Math.round((count / maxVal) * 100);
+      const maxCount = Math.max(1, ...Object.values(counts));
+      document.getElementById("clearDistrictBtn").style.display =
+        activeDistrict !== "all" ? "inline-block" : "none";
+
+      grid.innerHTML = DISTRICTS.slice(0, 12).map((d) => {
+        const c = counts[d] || 0;
+        let level = 0;
+        if (c > 0) {
+          const ratio = c / maxCount;
+          level = ratio >= 0.66 ? 3 : ratio >= 0.33 ? 2 : 1;
+        }
+        const isActive = activeDistrict === d ? "active" : "";
         return `
-          <div onclick="filterByDistrict('${escapeHtml(dist)}')" class="group cursor-pointer">
-            <div class="flex justify-between text-xs font-semibold mb-1">
-              <span class="text-slate-700 dark:text-slate-200 group-hover:text-amber-600 transition">${escapeHtml(dist)}</span>
-              <span class="text-slate-400">${count} ${t("pointsUnit")}</span>
-            </div>
-            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-            </div>
-          </div>
+          <button type="button" class="heat-cell ${isActive}" data-district="${escapeHtml(d)}" data-level="${level}">
+            <span>${escapeHtml(d)}</span>
+            <span class="heat-count">${c}</span>
+          </button>
         `;
       }).join("");
-    }
 
-    window.setViewMode = function(mode) {
-      currentViewMode = mode;
-      const activeCls = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 cursor-pointer whitespace-nowrap";
-      const inactiveCls = "px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer whitespace-nowrap";
-      document.getElementById("viewGridBtn").className = mode === "grid" ? activeCls : inactiveCls;
-      document.getElementById("viewListBtn").className = mode === "list" ? activeCls : inactiveCls;
-      document.getElementById("viewGroupBtn").className = mode === "group" ? activeCls : inactiveCls;
-      renderPlaces();
-    };
-
-    window.setCategoryPill = function(cat) {
-      selectedCategory = cat;
-      document.querySelectorAll(".cat-pill").forEach((btn) => {
-        if (btn.dataset.cat === cat) {
-          btn.className = "cat-pill active px-3.5 py-2 rounded-full text-xs font-bold bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 cursor-pointer transition";
-        } else {
-          btn.className = "cat-pill px-3.5 py-2 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 cursor-pointer transition";
-        }
+      grid.querySelectorAll(".heat-cell").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const distSelect = document.getElementById("districtFilter");
+          distSelect.value = distSelect.value === btn.dataset.district ? "all" : btn.dataset.district;
+          renderHeatmap();
+          renderPlaces();
+        });
       });
-      renderPlaces();
-    };
+    }
 
-    window.pickRandomPlace = function() {
-      const districtFilter = document.getElementById("filterDistrict").value;
-      let pool = allPlaces.filter((p) => p.status === "want");
-      if (districtFilter !== "ALL") {
-        const distPool = pool.filter((p) => p.district === districtFilter);
-        if (distPool.length > 0) pool = distPool;
-      }
-      if (pool.length === 0) pool = allPlaces;
-      if (pool.length === 0) return;
+    function getFilteredPlaces() {
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+      const district = document.getElementById("districtFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      const sortBy = document.getElementById("sortSelect").value;
 
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      const catLabel = t("catNames")[chosen.category] || chosen.category;
-      const box = document.getElementById("randomSpotlight");
-      document.getElementById("randomTitle").textContent = chosen.name;
-      document.getElementById("randomMeta").textContent = `${catLabel} • ${chosen.district}${chosen.address ? " — " + chosen.address : ""}`;
-      const mapQuery = encodeURIComponent(`${chosen.name} ${chosen.address || chosen.district} Hà Nội`);
-      document.getElementById("randomMapLink").href = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
-      box.classList.remove("hidden");
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    };
-
-    window.sharePlaceCard = function(id) {
-      const p = allPlaces.find((item) => item.id === id);
-      if (!p) return;
-      const catLabel = t("catNames")[p.category] || p.category;
-      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name} ${p.address || p.district} Hà Nội`)}`;
-      const text = `📍 ${p.name} (${p.district})\n🏷️ ${catLabel} • ${p.price || "$$"}\n🗺️ ${mapUrl}`;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast(t("toastCopied"));
-      });
-    };
-
-    window.toggleFavorite = async function(id, currentFav) {
-      await updateDoc(doc(db, "hanoi_places", id), { favorite: !currentFav });
-    };
-
-    const districtKeywords = [
-      { name: "Hoàn Kiếm", keys: ["hoàn kiếm", "hoan kiem", "phố cổ", "hàng điếu", "hàng mã", "hàng bạc", "hàng buồm", "hàng đào", "tràng tiền", "lý quốc sư", "nguyễn hữu huân", "nhà thờ", "đinh tiên hoàng", "hàng bông", "hàng gai", "ngõ trạm", "nguyễn thái học", "hàng quạt", "đồng xuân", "trần hưng đạo", "tràng thi", "hàng bài", "hàng da"] },
-      { name: "Ba Đình", keys: ["ba đình", "ba dinh", "hoàng diệu", "phan đình phùng", "đội cấn", "kim mã", "giảng võ", "ngọc hà", "quán thánh", "điện biên phủ", "trúc bạch", "vạn bảo", "vạn phúc", "liễu giai", "đào tấn", "nguyễn chí thanh"] },
-      { name: "Tây Hồ", keys: ["tây hồ", "tay ho", "hồ tây", "thanh niên", "quảng an", "xuân diệu", "tô ngọc vân", "nhật chiêu", "trích sài", "thụy khuê", "âu cơ", "đặng thai mai", "yên phụ", "lạc long quân", "võ chí công"] },
-      { name: "Đống Đa", keys: ["đống đa", "dong da", "xã đàn", "ô chợ dừa", "tôn đức thắng", "chùa láng", "thái hà", "tây sơn", "khâm thiên", "cát linh", "yên lãng", "huỳnh thúc kháng", "đặng văn ngữ", "phạm ngọc thạch", "nguyên hồng", "hào nam", "khương thương"] },
-      { name: "Hai Bà Trưng", keys: ["hai bà trưng", "hai ba trung", "bà triệu", "phố huế", "bùi thị xuân", "triệu việt vương", "bạch mai", "minh khai", "lò đúc", "trần khát chân", "tạ quang bửu", "phố vọng", "đồng tâm", "trần đại nghĩa", "giải phóng", "bách khoa", "lê thanh nghị"] },
-      { name: "Cầu Giấy", keys: ["cầu giấy", "cau giay", "xuân thủy", "trần thái tông", "trung hòa", "dịch vọng", "nghĩa tân", "tô hiệu", "hoàng quốc việt", "nguyễn phong sắc", "duy tân", "nguyễn thị định", "trần duy hưng", "trung kính", "nguyễn khánh toàn"] },
-      { name: "Thanh Xuân", keys: ["thanh xuân", "thanh xuan", "nguyễn trãi", "lê văn lương", "vũ trọng phụng", "nhân chính", "khương trung", "ngụy như kon tum", "quan nhân", "hoàng văn thái", "bùi xương trạch", "khương đình"] },
-      { name: "Long Biên", keys: ["long biên", "long bien", "nguyễn văn cừ", "ngọc lâm", "bồ đề", "aeon mall long biên", "việt hưng", "sài đồng", "cổ linh", "thạch bàn"] },
-      { name: "Nam Từ Liêm", keys: ["nam từ liêm", "nam tu liem", "mỹ đình", "mễ trì", "lê đức thọ", "hàm nghi", "trung văn", "tây mỗ", "đại mỗ", "châu văn liêm", "phú đô", "mễ trì hạ", "đỗ đức dục", "phúc trường minh", "lê quang đạo"] },
-      { name: "Bắc Từ Liêm", keys: ["bắc từ liêm", "bac tu liem", "cổ nhuế", "phạm văn đồng", "xuân đỉnh", "phú diễn", "nhổn", "thụy phương", "minh khai bắc từ liêm"] },
-      { name: "Hà Đông", keys: ["hà đông", "ha dong", "văn quán", "mỗ lao", "quang trung hà đông", "tố hữu", "dương nội", "yên nghĩa", "vạn phúc hà đông", "lê trọng tấn hà đông"] },
-      { name: "Hoàng Mai", keys: ["hoàng mai", "hoang mai", "linh đàm", "định công", "giải phóng", "tân mai", "vĩnh hưng", "yên sở", "trương định", "lĩnh nam", "đại kim", "tam trinh"] }
-    ];
-
-    function cleanAndDecodeText(str) {
-      if (!str) return "";
-      try {
-        let decoded = decodeURIComponent(str.replace(/\+/g, " "));
-        if (decoded.includes("%")) {
-          try { decoded = decodeURIComponent(decoded.replace(/\+/g, " ")); } catch(e){}
+      const filtered = places.filter((p) => {
+        if (selectedCategory !== "all" && p.category !== selectedCategory) return false;
+        if (district !== "all" && (p.district || "Khác") !== district) return false;
+        if (status !== "all" && (p.status || "wishlist") !== status) return false;
+        if (keyword) {
+          const haystack = `${p.name || ""} ${p.address || ""} ${p.note || ""} ${p.district || ""}`.toLowerCase();
+          if (!haystack.includes(keyword)) return false;
         }
-        return decoded.trim();
-      } catch (e) {
-        return str.replace(/\+/g, " ").trim();
-      }
-    }
-
-    function extractPlaceDetailsFromPath(rawPathOrUrl) {
-      if (!rawPathOrUrl) return null;
-      let str = rawPathOrUrl;
-      for (let i = 0; i < 3; i++) {
-        try {
-          const decoded = decodeURIComponent(str);
-          if (decoded === str) break;
-          str = decoded;
-        } catch (e) { break; }
-      }
-
-      const match = str.match(/\/maps\/(?:place|search)\/([^\/@\?#]+)/i);
-      if (match && match[1]) {
-        let rawSegment = match[1].replace(/\+/g, ' ').replace(/%20/g, ' ').trim();
-        rawSegment = rawSegment.replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, '').trim();
-        
-        if (rawSegment && !isJunkBotTitle(rawSegment)) {
-          const commaParts = rawSegment.split(",").map(s => s.trim()).filter(Boolean);
-          if (commaParts.length >= 2) {
-            return {
-              name: commaParts[0],
-              address: commaParts.slice(1).join(", ")
-            };
-          }
-          return { name: rawSegment, address: "" };
-        }
-      }
-      return null;
-    }
-
-    function detectDistrict(text) {
-      if (!text) return null;
-      const lower = text.toLowerCase();
-      for (const d of districtKeywords) {
-        if (d.keys.some((k) => lower.includes(k))) return d.name;
-      }
-      return null;
-    }
-
-    function detectCategory(text) {
-      if (!text) return "Dạo chơi & Check-in";
-      const lower = text.toLowerCase();
-      if (/(cà phê|cafe|coffee|trà sữa|trà chanh|matcha|tiệm bánh|bakery|roastery|tea|latte|bánh ngọt|sinh tố|nước ép)/.test(lower)) return "Cà phê & Trà";
-      if (/(bánh|gà|cháo|phở|bún|miến|mì|bánh mì|bánh cuốn|bánh đa|lẩu|nướng|cơm|xôi|chả|ốc|chè|kem|quán ăn|nhà hàng|ẩm thực|restaurant|eatery|food|polo|pizza|burger|ăn vặt|xiên|nem|thịt|hải sản|bếp|quán)/.test(lower)) return "Ẩm thực";
-      if (/(bảo tàng|di tích|chùa|đền|hoàng thành|văn miếu|nhà tù|lăng|triển lãm|museum|temple|pagoda|di sản|bệnh viện|hospital)/.test(lower)) return "Di tích & Bảo tàng";
-      if (/(bar|pub|club|cocktail|beer|bia|speakeasy|nightlife|lounge|rượu)/.test(lower)) return "Nightlife & Bar";
-      return "Dạo chơi & Check-in";
-    }
-
-    function isJunkBotTitle(title) {
-      if (!title) return true;
-      const junkPatterns = [
-        /^log in/i, /^đăng nhập/i, /^tiktok/i, /^facebook/i,
-        /^instagram/i, /^google maps$/i, /^just a moment/i,
-        /^access denied/i, /^attention required/i, /^before you continue/i
-      ];
-      return junkPatterns.some((rx) => rx.test(title.trim()));
-    }
-
-    function setExtractStatus(message, type = "info") {
-      const el = document.getElementById("extractStatus");
-      if (!el) return;
-      if (!message) {
-        el.classList.add("hidden");
-        return;
-      }
-      const styles = {
-        info: "text-amber-700 dark:text-amber-300",
-        success: "text-emerald-600 dark:text-emerald-400 font-bold",
-        error: "text-rose-600 dark:text-rose-400"
-      };
-      el.className = `text-xs mt-1.5 ${styles[type] || styles.info}`;
-      el.textContent = message;
-      el.classList.remove("hidden");
-    }
-
-    function extractMetaContent(html, propName) {
-      if (!html) return "";
-      const reg1 = new RegExp(`<meta[^>]*?(?:property|name)=["']${propName}["'][^>]*?content=["']([^"']+)["']`, 'i');
-      const reg2 = new RegExp(`<meta[^>]*?content=["']([^"']+)["'][^>]*?(?:property|name)=["']${propName}["']`, 'i');
-      const m1 = html.match(reg1);
-      if (m1 && m1[1]) return m1[1];
-      const m2 = html.match(reg2);
-      if (m2 && m2[1]) return m2[1];
-      return "";
-    }
-
-    window.extractFromUrl = async function() {
-      let urlInput = document.getElementById("sourceUrlInput").value.trim();
-      const btn = document.getElementById("extractBtn");
-      
-      if (!urlInput || !/^https?:\/\//i.test(urlInput)) {
-        setExtractStatus(t("extractInvalidUrl"), "error");
-        return;
-      }
-
-      document.getElementById("placeName").value = "";
-      document.getElementById("placeAddress").value = "";
-      document.getElementById("placeNote").value = "";
-
-      if (isBlockedContent(urlInput)) {
-        document.getElementById("sourceUrlInput").value = "";
-        document.getElementById("placeSourceUrl").value = "";
-        setExtractStatus(t("extractBlocked"), "error");
-        showToast(t("extractBlocked"), "error");
-        return;
-      }
-
-      if (!isTrustedExtractDomain(urlInput)) {
-        document.getElementById("placeSourceUrl").value = urlInput;
-        setExtractStatus(t("extractUntrustedDomain"), "info");
-        return;
-      }
-
-      document.getElementById("placeSourceUrl").value = urlInput;
-      btn.disabled = true;
-      btn.textContent = t("extractingBtn");
-      setExtractStatus(t("extractingBtn"), "info");
-
-      let extractedTitle = "";
-      let extractedAddress = "";
-      let extractedImage = "";
-      let fetchedHtml = "";
-
-      // Đa luồng giải mã 3 lớp
-      const proxyList = [
-        `https://corsproxy.io/?${encodeURIComponent(urlInput)}`,
-        `https://api.allorigins.win/get?url=${encodeURIComponent(urlInput)}`,
-        `https://api.microlink.io/?url=${encodeURIComponent(urlInput)}`
-      ];
-
-      for (const proxyUrl of proxyList) {
-        try {
-          const res = await fetch(proxyUrl);
-          if (!res.ok) continue;
-
-          if (proxyUrl.includes("allorigins")) {
-            const data = await res.json();
-            fetchedHtml = data.contents || "";
-          } else if (proxyUrl.includes("microlink")) {
-            const json = await res.json();
-            if (json.status === "success" && json.data) {
-              if (json.data.title && !isJunkBotTitle(json.data.title)) {
-                extractedTitle = cleanAndDecodeText(json.data.title);
-              }
-              if (json.data.description) {
-                extractedAddress = cleanAndDecodeText(json.data.description);
-              }
-              if (json.data.image?.url && isSafeUrl(json.data.image.url)) {
-                extractedImage = json.data.image.url;
-              }
-            }
-          } else {
-            fetchedHtml = await res.text();
-          }
-
-          if (fetchedHtml) {
-            const ogTitle = extractMetaContent(fetchedHtml, "og:title");
-            const ogDesc = extractMetaContent(fetchedHtml, "og:description");
-            const ogImg = extractMetaContent(fetchedHtml, "og:image");
-
-            if (ogTitle && !isJunkBotTitle(ogTitle)) {
-              extractedTitle = cleanAndDecodeText(ogTitle);
-            }
-            if (ogDesc) {
-              extractedAddress = cleanAndDecodeText(ogDesc);
-            }
-            if (ogImg && isSafeUrl(ogImg) && !ogImg.includes("google_maps_logo")) {
-              extractedImage = ogImg;
-            }
-
-            const pathDetails = extractPlaceDetailsFromPath(fetchedHtml) || extractPlaceDetailsFromPath(res.url);
-            if (pathDetails) {
-              if (!extractedTitle || isJunkBotTitle(extractedTitle)) extractedTitle = pathDetails.name;
-              if (!extractedAddress && pathDetails.address) extractedAddress = pathDetails.address;
-            }
-          }
-
-          if (extractedTitle && !isJunkBotTitle(extractedTitle)) break;
-        } catch (e) {}
-      }
-
-      // Giải mã trực tiếp từ URL gốc nếu proxy bị chặn
-      if (!extractedTitle || isJunkBotTitle(extractedTitle)) {
-        const directDetails = extractPlaceDetailsFromPath(urlInput);
-        if (directDetails) {
-          extractedTitle = directDetails.name;
-          if (directDetails.address) extractedAddress = directDetails.address;
-        }
-      }
-
-      // Làm sạch chuỗi Tên & Địa chỉ
-      if (extractedTitle) {
-        extractedTitle = extractedTitle
-          .replace(/\s*[-–|·]\s*(Google Maps|TikTok|Facebook|Instagram|Foody\.vn|ShopeeFood).*$/i, "")
-          .trim();
-        if (extractedTitle.includes(" · ")) {
-          const parts = extractedTitle.split(" · ");
-          extractedTitle = parts[0].trim();
-          if (!extractedAddress) extractedAddress = parts.slice(1).join(" · ").trim();
-        }
-      }
-
-      if (extractedAddress) {
-        extractedAddress = extractedAddress
-          .replace(/,?\s*(Việt Nam|Vietnam)\s*$/i, "")
-          .replace(/,?\s*\d{5,6}\s*$/, "")
-          .replace(/^(★|Rating|Đánh giá).*?·\s*/i, "")
-          .trim();
-      }
-
-      const fullCombinedText = `${extractedTitle} ${extractedAddress}`;
-
-      if (isBlockedContent(fullCombinedText)) {
-        document.getElementById("sourceUrlInput").value = "";
-        document.getElementById("placeSourceUrl").value = "";
-        setExtractStatus(t("extractBlocked"), "error");
-        showToast(t("extractBlocked"), "error");
-        btn.disabled = false;
-        btn.textContent = t("extractBtn");
-        return;
-      }
-
-      const detectedDist = detectDistrict(fullCombinedText);
-      const detectedCat = detectCategory(fullCombinedText);
-
-      if (extractedTitle) document.getElementById("placeName").value = extractedTitle;
-      if (extractedAddress) document.getElementById("placeAddress").value = extractedAddress;
-      if (detectedDist) {
-        document.getElementById("placeDistrict").value = detectedDist;
-      } else {
-        document.getElementById("placeDistrict").value = "Khác";
-      }
-      document.getElementById("placeCategory").value = detectedCat;
-      syncCustomSelects();
-
-      if (extractedImage && !modalPhotos.includes(extractedImage)) {
-        const isCoverSafe = await checkExternalImageSafety(extractedImage);
-        if (isCoverSafe) {
-          modalPhotos.unshift(extractedImage);
-          renderModalPhotoPreview();
-        }
-      }
-
-      if (extractedTitle) {
-        setExtractStatus(t("extractSuccess"), "success");
-      } else {
-        setExtractStatus(t("extractFallback"), "error");
-      }
-
-      btn.disabled = false;
-      btn.textContent = t("extractBtn");
-    };
-
-    function buildCardHtml(p) {
-      const isVisited = p.status === "visited";
-      const theme = categoryThemes[p.category] || categoryThemes["Dạo chơi & Check-in"];
-      const catLabel = t("catNames")[p.category] || p.category;
-      const timeLabel = t("timeNames")[p.bestTime] || p.bestTime || t("timeNames")["Cả ngày"];
-      const stars = "⭐".repeat(Math.min(5, Math.max(1, Number(p.rating) || 5)));
-      const mapQuery = encodeURIComponent(`${p.name} ${p.address || p.district} Hà Nội`);
-      const safeSourceUrl = isSafeUrl(p.sourceUrl) && !isBlockedContent(p.sourceUrl) ? p.sourceUrl : null;
-      const photos = Array.isArray(p.images) ? p.images.filter(isSafeUrl) : [];
-      const hasPhotos = photos.length > 0;
-
-      if (currentViewMode === "list") {
-        return `
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3.5 min-w-0">
-              ${hasPhotos ? `
-                <div onclick="openLightbox('${p.id}', 0)" class="relative w-12 h-12 rounded-2xl overflow-hidden bg-slate-200 shrink-0 cursor-pointer">
-                  <img src="${escapeHtml(getOptimizedImageUrl(photos[0], 200))}" loading="lazy" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />
-                  ${photos.length > 1 ? `<span class="absolute bottom-0 right-0 bg-black/70 text-white text-[9px] font-bold px-1 rounded-tl-md">+${photos.length - 1}</span>` : ""}
-                </div>
-              ` : `
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${theme.banner} text-white flex items-center justify-center text-xl shrink-0">
-                  ${theme.emoji}
-                </div>
-              `}
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(p.name)}</h3>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(catLabel)}</span>
-                  <span class="text-xs">${stars}</span>
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                  📍 <strong>${escapeHtml(p.district)}</strong>${p.address ? ` — ${escapeHtml(p.address)}` : ""}
-                </p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
-              <button onclick="toggleFavorite('${p.id}', ${!!p.favorite})" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs cursor-pointer">${p.favorite ? "❤️" : "🤍"}</button>
-              <button onclick="toggleStatus('${p.id}', '${p.status}')" class="text-xs font-bold px-2.5 py-1.5 rounded-xl cursor-pointer ${isVisited ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300" : "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300"}">
-                ${isVisited ? t("cardVisited") : t("cardWant")}
-              </button>
-              <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-xs font-bold">Maps</a>
-              <button onclick="sharePlaceCard('${p.id}')" class="text-xs font-semibold text-slate-500 hover:text-amber-600 px-1.5 cursor-pointer">${t("cardShare")}</button>
-              <button onclick="editPlace('${p.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white px-1.5 cursor-pointer">${t("cardEdit")}</button>
-              <button onclick="openDeleteModal('${p.id}')" class="text-xs font-semibold text-slate-400 hover:text-rose-600 px-1.5 cursor-pointer">${t("cardDelete")}</button>
-            </div>
-          </div>
-        `;
-      }
-
-      const cardCoverHtml = hasPhotos ? `
-        <div class="h-44 relative overflow-hidden bg-slate-200 dark:bg-slate-800 group">
-          <img src="${escapeHtml(getOptimizedImageUrl(photos[0], 600))}" loading="lazy" alt="${escapeHtml(p.name)}" onclick="openLightbox('${p.id}', 0)"
-            class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-500" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none"></div>
-          <div class="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-            <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-white/95 text-slate-800 shadow-xs">
-              ${theme.emoji} ${escapeHtml(catLabel)}
-            </span>
-            <div class="flex items-center gap-1.5">
-              <button onclick="toggleFavorite('${p.id}', ${!!p.favorite})"
-                class="w-8 h-8 rounded-xl bg-white/95 hover:bg-white flex items-center justify-center text-sm shadow-xs cursor-pointer">
-                ${p.favorite ? "❤️" : "🤍"}
-              </button>
-              <button onclick="toggleStatus('${p.id}', '${p.status}')"
-                class="text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer shadow-xs ${isVisited ? "bg-emerald-500 text-white" : "bg-white/95 text-amber-800"}">
-                ${isVisited ? t("cardVisited") : t("cardWant")}
-              </button>
-            </div>
-          </div>
-          <button onclick="openLightbox('${p.id}', 0)"
-            class="absolute bottom-2.5 right-3 bg-black/70 hover:bg-black/85 text-white text-[11px] font-bold px-2.5 py-1 rounded-xl backdrop-blur-xs cursor-pointer">
-            ${t("cardPhotosCount", photos.length)}
-          </button>
-        </div>
-      ` : `
-        <div class="h-24 bg-gradient-to-r ${theme.banner} p-4 relative overflow-hidden flex items-start justify-between">
-          <span class="absolute -right-2 -bottom-4 text-6xl opacity-20 select-none pointer-events-none">${theme.bgDecor}</span>
-          <span class="relative z-10 text-xs font-bold px-2.5 py-1 rounded-xl bg-white/95 text-slate-800 shadow-xs">
-            ${theme.emoji} ${escapeHtml(catLabel)}
-          </span>
-          <div class="relative z-10 flex items-center gap-1.5">
-            <button onclick="toggleFavorite('${p.id}', ${!!p.favorite})"
-              class="w-8 h-8 rounded-xl bg-white/90 hover:bg-white flex items-center justify-center text-sm shadow-xs cursor-pointer">
-              ${p.favorite ? "❤️" : "🤍"}
-            </button>
-            <button onclick="toggleStatus('${p.id}', '${p.status}')"
-              class="text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer shadow-xs ${isVisited ? "bg-emerald-500 text-white" : "bg-white/95 text-amber-800"}">
-              ${isVisited ? t("cardVisited") : t("cardWant")}
-            </button>
-          </div>
-        </div>
-      `;
-
-      const thumbnailStripHtml = photos.length > 1 ? `
-        <div class="flex items-center gap-1.5 mt-3 overflow-x-auto no-scrollbar">
-          ${photos.slice(0, 5).map((imgSrc, idx) => `
-            <button type="button" onclick="openLightbox('${p.id}', ${idx})"
-              class="relative w-11 h-11 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer hover:ring-2 hover:ring-amber-500">
-              <img src="${escapeHtml(getOptimizedImageUrl(imgSrc, 160))}" loading="lazy" alt="Thumb ${idx + 1}" class="w-full h-full object-cover" />
-              ${idx === 4 && photos.length > 5 ? `<span class="absolute inset-0 bg-black/65 text-white text-[11px] font-extrabold flex items-center justify-center">+${photos.length - 5}</span>` : ""}
-            </button>
-          `).join("")}
-        </div>
-      ` : "";
-
-      return `
-        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-sm card-hover flex flex-col">
-          ${cardCoverHtml}
-          <div class="p-5 flex-1 flex flex-col justify-between">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900 dark:text-white leading-snug">${escapeHtml(p.name)}</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-start gap-1.5">
-                <span class="shrink-0">📍</span>
-                <span><strong class="text-slate-700 dark:text-slate-200">${escapeHtml(p.district)}</strong>${p.address ? ` — ${escapeHtml(p.address)}` : ""}</span>
-              </p>
-
-              <div class="flex flex-wrap items-center gap-1.5 mt-3">
-                <span class="text-xs bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-lg">${stars}</span>
-                <span class="text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-lg">${escapeHtml(p.price || "$$")}</span>
-                <span class="text-[11px] font-semibold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2 py-0.5 rounded-lg">🕒 ${escapeHtml(timeLabel)}</span>
-              </div>
-
-              ${thumbnailStripHtml}
-
-              ${p.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-3 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-2xl leading-relaxed">${escapeHtml(p.note)}</p>` : ""}
-            </div>
-
-            <div class="flex items-center justify-between pt-3.5 mt-4 border-t border-slate-100 dark:border-slate-800">
-              <div class="flex items-center gap-1.5">
-                <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener"
-                  class="bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 text-blue-700 dark:text-blue-300 px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition">
-                  <span>🗺️ Maps</span>
-                </a>
-                ${safeSourceUrl ? `
-                  <a href="${escapeHtml(safeSourceUrl)}" target="_blank" rel="noopener"
-                    class="bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 text-amber-800 dark:text-amber-300 px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition">
-                    <span>🔗 ${t("cardSource")}</span>
-                  </a>
-                ` : ""}
-                <button onclick="sharePlaceCard('${p.id}')"
-                  class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition">
-                  <span>📤 ${t("cardShare")}</span>
-                </button>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <button onclick="editPlace('${p.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">${t("cardEdit")}</button>
-                <button onclick="openDeleteModal('${p.id}')" class="text-xs font-semibold text-slate-400 hover:text-rose-600 cursor-pointer">${t("cardDelete")}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    window.renderPlaces = function() {
-      const search = document.getElementById("searchInput").value.toLowerCase().trim();
-      const district = document.getElementById("filterDistrict").value;
-      const status = document.getElementById("filterStatus").value;
-      const sortOrder = document.getElementById("sortOrder").value;
-
-      const filtered = allPlaces.filter((p) => {
-        const matchSearch = !search ||
-          (p.name && p.name.toLowerCase().includes(search)) ||
-          (p.address && p.address.toLowerCase().includes(search)) ||
-          (p.district && p.district.toLowerCase().includes(search)) ||
-          (p.note && p.note.toLowerCase().includes(search));
-        const matchDistrict = district === "ALL" || p.district === district;
-        const matchCategory = selectedCategory === "ALL" || (selectedCategory === "FAV" ? !!p.favorite : p.category === selectedCategory);
-        const matchStatus = status === "ALL" || p.status === status;
-        return matchSearch && matchDistrict && matchCategory && matchStatus;
+        return true;
       });
 
       filtered.sort((a, b) => {
-        if (sortOrder === "rating") return (Number(b.rating) || 0) - (Number(a.rating) || 0);
-        if (sortOrder === "name") return (a.name || "").localeCompare(b.name || "");
-        return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+        const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.clientCreatedAt || 0);
+        const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.clientCreatedAt || 0);
+        if (sortBy === "oldest") return timeA - timeB;
+        if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0) || timeB - timeA;
+        if (sortBy === "name") return (a.name || "").localeCompare(b.name || "", "vi");
+        return timeB - timeA;
       });
 
-      const container = document.getElementById("placesContainer");
-      const empty = document.getElementById("emptyState");
+      return filtered;
+    }
 
-      if (filtered.length === 0) {
-        container.innerHTML = "";
-        empty.classList.remove("hidden");
+    function buildPlaceCardHtml(place) {
+      const validImages = Array.isArray(place.images)
+        ? place.images.filter((src) => isSafeUrl(src, true))
+        : [];
+      const coverSrc = validImages[0] || "";
+      const catObj = CATEGORIES.find((c) => c.id === place.category) || CATEGORIES[4];
+      const isVisited = place.status === "visited";
+      const rating = Math.max(0, Math.min(5, Number(place.rating) || 0));
+      const stars = rating > 0 ? "★".repeat(rating) + "☆".repeat(5 - rating) : "";
+      const safeUrl = isSafeUrl(place.url) ? escapeHtml(place.url) : "";
+
+      return `
+        <article class="place-card" data-id="${escapeHtml(place.id)}">
+          <div class="card-cover" data-action="lightbox">
+            ${coverSrc
+              ? `<img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(place.name)}" loading="lazy" />`
+              : `<div class="card-cover-placeholder">${catObj.icon}</div>`
+            }
+            <span class="status-chip ${isVisited ? "visited" : "wishlist"}">
+              ${escapeHtml(isVisited ? t("statusVisited") : t("statusWishlist"))}
+            </span>
+            ${validImages.length > 1 ? `<span class="photo-badge">📷 ${validImages.length}</span>` : ""}
+          </div>
+
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="tag">${catObj.icon} ${escapeHtml(t("cat_" + catObj.id))}</span>
+              <span class="tag tag-district">📍 ${escapeHtml(place.district || "Khác")}</span>
+            </div>
+
+            <h3 class="card-title">${escapeHtml(place.name)}</h3>
+            ${stars ? `<div class="card-stars">${stars}</div>` : ""}
+            ${place.address ? `<div class="card-address">🏠 ${escapeHtml(place.address)}</div>` : ""}
+            ${place.note ? `<p class="card-note">${escapeHtml(place.note)}</p>` : ""}
+
+            <div class="card-footer">
+              <div>
+                ${safeUrl
+                  ? `<a class="mini-btn" href="${safeUrl}" target="_blank" rel="noopener noreferrer">🔗 ${escapeHtml(t("openLink"))}</a>`
+                  : ""
+                }
+              </div>
+              <div class="card-actions">
+                <button type="button" class="mini-btn" data-action="toggle-status" title="Toggle status">
+                  ${isVisited ? "↩️" : "✅"}
+                </button>
+                <button type="button" class="mini-btn" data-action="edit">${escapeHtml(t("editBtn"))}</button>
+                <button type="button" class="mini-btn danger" data-action="delete">${escapeHtml(t("deleteBtn"))}</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderPlaces() {
+      const container = document.getElementById("placesContainer");
+      const list = getFilteredPlaces();
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty-state">${escapeHtml(t("emptyList"))}</div>`;
         return;
       }
-      empty.classList.add("hidden");
 
-      if (currentViewMode === "group") {
+      if (viewMode === "group") {
         const groups = {};
-        filtered.forEach((p) => {
+        list.forEach((p) => {
           const d = p.district || "Khác";
           if (!groups[d]) groups[d] = [];
           groups[d].push(p);
         });
-        container.innerHTML = Object.entries(groups).map(([distName, items]) => `
-          <div class="mb-8">
-            <div class="flex items-center gap-2.5 mb-3.5">
-              <span class="px-3 py-1 rounded-xl bg-amber-600 text-white text-xs font-extrabold">${escapeHtml(t("districtGroupHeader", distName, items.length))}</span>
-              <div class="h-px bg-slate-200 dark:bg-slate-800 flex-1"></div>
+
+        container.innerHTML = Object.entries(groups).map(([dist, items]) => `
+          <div class="district-group">
+            <div class="district-group-header">
+              <span>📍 ${escapeHtml(dist)}</span>
+              <span class="heat-count">${items.length}</span>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              ${items.map(buildCardHtml).join("")}
+            <div class="places-grid">
+              ${items.map(buildPlaceCardHtml).join("")}
             </div>
           </div>
         `).join("");
-      } else if (currentViewMode === "list") {
-        container.innerHTML = `<div class="space-y-3">${filtered.map(buildCardHtml).join("")}</div>`;
       } else {
-        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">${filtered.map(buildCardHtml).join("")}</div>`;
+        const cls = viewMode === "list" ? "places-list" : "places-grid";
+        container.innerHTML = `<div class="${cls}">${list.map(buildPlaceCardHtml).join("")}</div>`;
       }
-    };
 
-    window.openModal = function() {
-      if (!currentUser) return;
+      bindPlaceCardEvents();
+    }
+
+    function bindPlaceCardEvents() {
+      document.querySelectorAll(".place-card").forEach((card) => {
+        const id = card.dataset.id;
+        const place = places.find((p) => p.id === id);
+        if (!place) return;
+
+        card.querySelector('[data-action="lightbox"]')?.addEventListener("click", () => {
+          const imgs = (place.images || []).filter((src) => isSafeUrl(src, true));
+          if (imgs.length > 0) openLightbox(imgs, 0);
+        });
+
+        card.querySelector('[data-action="toggle-status"]')?.addEventListener("click", async () => {
+          const nextStatus = place.status === "visited" ? "wishlist" : "visited";
+          try {
+            await updateDoc(doc(db, COLLECTION_NAME, id), { status: nextStatus });
+            showToast(t("updateSuccess"), "success");
+          } catch (err) {
+            showToast(t("genericError") + err.message, "error");
+          }
+        });
+
+        card.querySelector('[data-action="edit"]')?.addEventListener("click", () => openEditModal(place));
+
+        card.querySelector('[data-action="delete"]')?.addEventListener("click", () => {
+          openConfirm(t("confirmDeleteMsg"), async () => {
+            try {
+              await deleteDoc(doc(db, COLLECTION_NAME, id));
+              showToast(t("deleteSuccess"), "success");
+            } catch (err) {
+              showToast(t("genericError") + err.message, "error");
+            }
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // URL EXTRACTION (GOOGLE MAPS + MICROLINK + ANTI-GARBAGE FILTER)
+    // =========================================================================
+    async function extractFromUrl() {
+      const rawUrl = document.getElementById("placeUrl").value.trim();
+      if (!isSafeUrl(rawUrl)) {
+        showExtractStatus("error", t("invalidUrl"));
+        return;
+      }
+
+      showExtractStatus("loading", t("extracting"));
+
+      // 1. Direct Google Maps /maps/place/<Name> regex extraction
+      const mapsPlaceMatch = rawUrl.match(/google\.[^/]+\/maps\/place\/([^/@?]+)/i);
+      if (mapsPlaceMatch && mapsPlaceMatch[1]) {
+        const decodedName = decodeURIComponent(mapsPlaceMatch[1].replace(/\+/g, " ")).trim();
+        if (decodedName && !isGarbageTitle(decodedName)) {
+          const nameInput = document.getElementById("placeName");
+          if (!nameInput.value.trim()) nameInput.value = decodedName;
+          showExtractStatus("success", t("extractMapsSuccess"));
+          return;
+        }
+      }
+
+      // 2. Microlink API extraction with garbage filter & 6-photo cap guard
+      try {
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(rawUrl)}`);
+        const json = await res.json();
+
+        if (json.status !== "success" || !json.data) {
+          showExtractStatus("warning", t("extractFail"));
+          return;
+        }
+
+        const { title, description, image } = json.data;
+        const cleanedTitle = cleanExtractedTitle(title || "");
+
+        if (isGarbageTitle(cleanedTitle)) {
+          showExtractStatus("warning", t("extractGarbage"));
+          return;
+        }
+
+        const nameInput = document.getElementById("placeName");
+        if (!nameInput.value.trim()) {
+          nameInput.value = cleanedTitle.slice(0, 200);
+        }
+
+        const combinedText = `${cleanedTitle} ${description || ""}`;
+        const detectedDist = detectDistrictFromText(combinedText);
+        if (detectedDist) {
+          document.getElementById("placeDistrict").value = detectedDist;
+        }
+
+        const detectedCat = detectCategoryFromText(combinedText);
+        if (detectedCat) {
+          document.getElementById("placeCategory").value = detectedCat;
+        }
+
+        const noteInput = document.getElementById("placeNote");
+        if (!noteInput.value.trim() && description && !isGarbageTitle(description)) {
+          noteInput.value = description.trim().slice(0, 500);
+        }
+
+        // Add cover image ONLY if safe URL, not duplicated, and strictly under MAX_PHOTOS (6)
+        if (image && isSafeUrl(image.url) && modalPhotos.length < MAX_PHOTOS) {
+          if (!modalPhotos.includes(image.url)) {
+            modalPhotos.unshift(image.url);
+            renderModalPhotos();
+          }
+        }
+
+        showExtractStatus("success", t("extractSuccess"));
+      } catch (err) {
+        console.error(err);
+        showExtractStatus("warning", t("extractFail"));
+      }
+    }
+
+    // =========================================================================
+    // ADD / EDIT MODAL & PHOTO MANAGEMENT (STRICTLY <= 6 IMAGES)
+    // =========================================================================
+    function updateStarPicker(rating) {
+      modalRating = rating;
+      document.querySelectorAll("#starPicker .star-btn").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.star) <= rating);
+      });
+    }
+
+    function renderModalPhotos() {
+      document.getElementById("photoCounter").textContent = `(${modalPhotos.length}/${MAX_PHOTOS})`;
+      const grid = document.getElementById("photoPreviewGrid");
+      grid.innerHTML = modalPhotos.map((src, idx) => `
+        <div class="photo-thumb">
+          <img src="${escapeHtml(src)}" alt="" />
+          ${idx === 0 ? `<span class="photo-thumb-cover">${escapeHtml(t("coverBadge"))}</span>` : ""}
+          <button type="button" class="photo-thumb-remove" data-idx="${idx}">✕</button>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll(".photo-thumb-remove").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.idx);
+          modalPhotos.splice(idx, 1);
+          renderModalPhotos();
+        });
+      });
+    }
+
+    function openAddModal() {
       document.getElementById("placeForm").reset();
-      document.getElementById("placeId").value = "";
-      document.getElementById("placeSourceUrl").value = "";
-      document.getElementById("sourceUrlInput").value = "";
+      document.getElementById("editPlaceId").value = "";
+      document.getElementById("placeModalTitle").textContent = t("modalAddTitle");
+      showExtractStatus(null, "");
       modalPhotos = [];
-      renderModalPhotoPreview();
-      setExtractStatus("");
-      document.getElementById("extractHint").textContent = t("extractHintDefault");
-      document.getElementById("modalTitle").textContent = t("modalAddTitle");
-      syncCustomSelects();
-      document.getElementById("placeModal").classList.remove("hidden");
-      document.getElementById("placeModal").classList.add("flex");
-    };
+      updateStarPicker(0);
+      renderModalPhotos();
+      document.getElementById("placeModalBackdrop").classList.add("open");
+    }
 
-    window.closeModal = function() {
-      document.getElementById("placeModal").classList.add("hidden");
-      document.getElementById("placeModal").classList.remove("flex");
-    };
+    function openEditModal(place) {
+      document.getElementById("placeForm").reset();
+      document.getElementById("editPlaceId").value = place.id;
+      document.getElementById("placeModalTitle").textContent = t("modalEditTitle");
+      document.getElementById("placeUrl").value = place.url || "";
+      document.getElementById("placeName").value = place.name || "";
+      document.getElementById("placeDistrict").value = DISTRICTS.includes(place.district) ? place.district : "Khác";
+      document.getElementById("placeCategory").value = place.category || "food";
+      document.getElementById("placeStatus").value = place.status || "wishlist";
+      document.getElementById("placeAddress").value = place.address || "";
+      document.getElementById("placeNote").value = place.note || "";
+      showExtractStatus(null, "");
 
-    window.editPlace = function(id) {
-      const p = allPlaces.find((item) => item.id === id);
-      if (!p) return;
-      document.getElementById("placeId").value = p.id;
-      document.getElementById("placeSourceUrl").value = p.sourceUrl || "";
-      document.getElementById("sourceUrlInput").value = p.sourceUrl || "";
-      document.getElementById("placeName").value = p.name || "";
-      document.getElementById("placeDistrict").value = p.district || "Hoàn Kiếm";
-      document.getElementById("placeCategory").value = p.category || "Cà phê & Trà";
-      document.getElementById("placeAddress").value = p.address || "";
-      document.getElementById("placeStatus").value = p.status || "want";
-      document.getElementById("placePrice").value = p.price || "$$";
-      document.getElementById("placeBestTime").value = p.bestTime || "Cả ngày";
-      document.getElementById("placeRating").value = String(p.rating || "5");
-      document.getElementById("placeFavorite").checked = !!p.favorite;
-      document.getElementById("placeNote").value = p.note || "";
-      modalPhotos = Array.isArray(p.images) ? [...p.images] : [];
-      renderModalPhotoPreview();
-      setExtractStatus("");
-      document.getElementById("extractHint").textContent = t("extractHintDefault");
-      document.getElementById("modalTitle").textContent = t("modalEditTitle");
-      syncCustomSelects();
-      document.getElementById("placeModal").classList.remove("hidden");
-      document.getElementById("placeModal").classList.add("flex");
-    };
+      modalPhotos = Array.isArray(place.images)
+        ? place.images.filter((src) => isSafeUrl(src, true)).slice(0, MAX_PHOTOS)
+        : [];
+      updateStarPicker(Number(place.rating) || 0);
+      renderModalPhotos();
+      document.getElementById("placeModalBackdrop").classList.add("open");
+    }
 
-    window.handleSavePlace = async function(e) {
+    function closePlaceModal() {
+      document.getElementById("placeModalBackdrop").classList.remove("open");
+    }
+
+    document.getElementById("photoFileInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      if (!files.length) return;
+
+      for (const file of files) {
+        if (modalPhotos.length >= MAX_PHOTOS) {
+          showToast(t("maxPhotosReached"), "warning");
+          break;
+        }
+        try {
+          const webpDataUrl = await compressImageToWebP(file, 720, 0.78);
+          if (modalPhotos.length < MAX_PHOTOS) {
+            modalPhotos.push(webpDataUrl);
+          }
+        } catch (err) {
+          showToast(t("genericError") + err.message, "error");
+        }
+      }
+      renderModalPhotos();
+    });
+
+    document.getElementById("addExternalPhotoBtn").addEventListener("click", () => {
+      const input = document.getElementById("externalPhotoUrl");
+      const url = input.value.trim();
+      if (!url) return;
+
+      if (!isSafeUrl(url, false)) {
+        showToast(t("invalidUrl"), "error");
+        return;
+      }
+      if (modalPhotos.length >= MAX_PHOTOS) {
+        showToast(t("maxPhotosReached"), "warning");
+        return;
+      }
+      modalPhotos.push(url);
+      input.value = "";
+      renderModalPhotos();
+    });
+
+    document.getElementById("placeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
 
-      const id = document.getElementById("placeId").value;
-      const manualUrl = document.getElementById("sourceUrlInput").value.trim();
-      const rawUrl = document.getElementById("placeSourceUrl").value.trim() || manualUrl;
-      const savedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
-      const safeImages = modalPhotos.filter(isSafeUrl).slice(0, isCloudinaryEnabled() ? 12 : 6);
+      const editId = document.getElementById("editPlaceId").value;
+      const rawUrl = document.getElementById("placeUrl").value.trim();
+      if (rawUrl && !isSafeUrl(rawUrl, false)) {
+        showToast(t("invalidUrl"), "error");
+        return;
+      }
 
-      const data = {
-        name: document.getElementById("placeName").value.trim(),
+      const sanitizedImages = modalPhotos
+        .filter((src) => isSafeUrl(src, true))
+        .slice(0, MAX_PHOTOS);
+
+      const payload = {
+        userId: currentUser.uid,
+        name: document.getElementById("placeName").value.trim().slice(0, 200),
         district: document.getElementById("placeDistrict").value,
         category: document.getElementById("placeCategory").value,
-        address: document.getElementById("placeAddress").value.trim(),
         status: document.getElementById("placeStatus").value,
-        price: document.getElementById("placePrice").value,
-        bestTime: document.getElementById("placeBestTime").value,
-        rating: Number(document.getElementById("placeRating").value),
-        favorite: document.getElementById("placeFavorite").checked,
-        note: document.getElementById("placeNote").value.trim(),
-        sourceUrl: savedUrl,
-        images: safeImages,
-        userId: currentUser.uid
+        rating: modalRating,
+        url: rawUrl,
+        address: document.getElementById("placeAddress").value.trim().slice(0, 300),
+        note: document.getElementById("placeNote").value.trim().slice(0, 2000),
+        images: sanitizedImages,
+        updatedAt: serverTimestamp()
       };
 
-      if (isBlockedContent(`${data.name} ${data.address} ${data.note} ${data.sourceUrl}`)) {
-        showToast(t("contentBlockedToast"), "error");
+      // Guard against Firestore 1 MiB limit (cap at 900 KB)
+      const approxBytes = new Blob([JSON.stringify(payload)]).size;
+      if (approxBytes > MAX_PAYLOAD_BYTES) {
+        showToast(t("payloadTooLarge"), "error");
         return;
       }
 
-      const MAX_SAFE_BYTES = 900 * 1024;
-      const payloadSize = getPayloadSizeBytes(data);
-      if (payloadSize > MAX_SAFE_BYTES) {
-        const sizeMB = (payloadSize / (1024 * 1024)).toFixed(2);
-        showToast(t("errPayloadTooLarge", sizeMB), "error");
-        return;
-      }
-
-      setSyncBadge("syncing", t("syncing"));
-      closeModal();
+      const saveBtn = document.getElementById("savePlaceBtn");
+      saveBtn.disabled = true;
 
       try {
-        if (id) {
-          await updateDoc(doc(db, "hanoi_places", id), data);
-          showToast(t("toastUpdated"));
+        if (editId) {
+          await updateDoc(doc(db, COLLECTION_NAME, editId), payload);
+          showToast(t("updateSuccess"), "success");
         } else {
-          await addDoc(placesCol, { ...data, createdAt: serverTimestamp() });
-          showToast(t("toastSaved"));
+          payload.createdAt = serverTimestamp();
+          payload.clientCreatedAt = Date.now();
+          await addDoc(collection(db, COLLECTION_NAME), payload);
+          showToast(t("saveSuccess"), "success");
         }
+        closePlaceModal();
       } catch (err) {
-        setSyncBadge("error", t("syncError"));
+        console.error(err);
         if (err.code === "permission-denied") {
-          showToast(t("errPermission"), "error");
-        } else if (err.message?.includes("longer than") || err.code === "invalid-argument") {
-          showToast(t("errDocLimit"), "error");
+          showToast(t("permissionDenied"), "error");
         } else {
-          showToast(t("errNetwork"), "error");
+          showToast(t("genericError") + err.message, "error");
         }
+      } finally {
+        saveBtn.disabled = false;
       }
-    };
+    });
 
-    window.toggleStatus = async function(id, currentStatus) {
-      const nextStatus = currentStatus === "visited" ? "want" : "visited";
-      setSyncBadge("syncing", t("syncing"));
-      await updateDoc(doc(db, "hanoi_places", id), { status: nextStatus });
-    };
+    // =========================================================================
+    // RANDOM PICKER
+    // =========================================================================
+    function spinRandomPlace() {
+      const wishlistOnly = document.getElementById("randomWishlistOnly").checked;
+      const pool = places.filter((p) => !wishlistOnly || p.status !== "visited");
+      const box = document.getElementById("randomResultBox");
 
-    window.openDeleteModal = function(id) {
-      const p = allPlaces.find((item) => item.id === id);
-      if (!p) return;
-      pendingDeleteId = id;
-      document.getElementById("deletePlaceNameLabel").textContent = p.name;
-      const modal = document.getElementById("deleteModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    };
-
-    window.closeDeleteModal = function() {
-      pendingDeleteId = null;
-      const modal = document.getElementById("deleteModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-
-    window.confirmDeletePlace = async function() {
-      if (!pendingDeleteId) return;
-      const targetId = pendingDeleteId;
-      closeDeleteModal();
-      setSyncBadge("syncing", t("syncing"));
-      try {
-        await deleteDoc(doc(db, "hanoi_places", targetId));
-        showToast(t("toastDeleted"));
-      } catch (err) {
-        showToast(t("errPermission"), "error");
+      if (pool.length === 0) {
+        box.innerHTML = `<div style="color: var(--warning); font-weight: 600;">${escapeHtml(t("randomEmpty"))}</div>`;
+        return;
       }
-    };
 
-    window.resetFilters = function() {
-      document.getElementById("searchInput").value = "";
-      document.getElementById("filterDistrict").value = "ALL";
-      document.getElementById("filterStatus").value = "ALL";
-      document.getElementById("sortOrder").value = "newest";
-      syncCustomSelects();
-      setCategoryPill("ALL");
-    };
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const catObj = CATEGORIES.find((c) => c.id === picked.category) || CATEGORIES[4];
+      const safeUrl = isSafeUrl(picked.url) ? escapeHtml(picked.url) : "";
 
-    let toastTimer = null;
-    function showToast(msg, type = "info") {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl text-white text-xs font-semibold shadow-xl transition-opacity duration-200 ${
-        type === "error" ? "bg-rose-600" : "bg-slate-900 dark:bg-slate-800 border border-slate-700"
-      }`;
-      toast.classList.remove("opacity-0", "pointer-events-none");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add("opacity-0", "pointer-events-none");
-      }, 3200);
+      box.innerHTML = `
+        <div style="font-size: 28px; margin-bottom: 6px;">${catObj.icon}</div>
+        <div style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">${escapeHtml(picked.name)}</div>
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+          📍 ${escapeHtml(picked.district || "Khác")} ${picked.address ? `• ${escapeHtml(picked.address)}` : ""}
+        </div>
+        ${picked.note ? `<div style="font-size: 13px; margin-bottom: 10px;">${escapeHtml(picked.note)}</div>` : ""}
+        ${safeUrl ? `<a class="btn btn-secondary" href="${safeUrl}" target="_blank" rel="noopener noreferrer">🔗 ${escapeHtml(t("openLink"))}</a>` : ""}
+      `;
     }
 
-    initCustomSelects();
-    applyTranslations();
+    // =========================================================================
+    // LIGHTBOX
+    // =========================================================================
+    function openLightbox(images, startIndex = 0) {
+      lightboxImages = images;
+      lightboxIndex = startIndex;
+      updateLightbox();
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    function updateLightbox() {
+      document.getElementById("lightboxImg").src = lightboxImages[lightboxIndex];
+      document.getElementById("lightboxCounter").textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+    }
+
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("open");
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INIT
+    // =========================================================================
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentLang = btn.dataset.lang;
+        applyLanguage();
+      });
+    });
+
+    const savedTheme = localStorage.getItem("hw_theme");
+    if (savedTheme === "dark") document.documentElement.classList.add("dark");
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+      localStorage.setItem("hw_theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
+    });
+
+    document.getElementById("gateLoginBtn").addEventListener("click", handleGoogleLogin);
+    document.getElementById("addPlaceBtn").addEventListener("click", () => {
+      if (!currentUser) return handleGoogleLogin();
+      openAddModal();
+    });
+    document.getElementById("closePlaceModalBtn").addEventListener("click", closePlaceModal);
+    document.getElementById("cancelPlaceModalBtn").addEventListener("click", closePlaceModal);
+    document.getElementById("extractUrlBtn").addEventListener("click", extractFromUrl);
+
+    document.querySelectorAll("#starPicker .star-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = Number(btn.dataset.star);
+        updateStarPicker(modalRating === val ? 0 : val);
+      });
+    });
+
+    document.getElementById("clearDistrictBtn").addEventListener("click", () => {
+      document.getElementById("districtFilter").value = "all";
+      renderHeatmap();
+      renderPlaces();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderPlaces);
+    document.getElementById("districtFilter").addEventListener("change", () => {
+      renderHeatmap();
+      renderPlaces();
+    });
+    document.getElementById("statusFilter").addEventListener("change", renderPlaces);
+    document.getElementById("sortSelect").addEventListener("change", renderPlaces);
+
+    document.querySelectorAll(".view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        viewMode = btn.dataset.view;
+        document.querySelectorAll(".view-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderPlaces();
+      });
+    });
+
+    document.getElementById("randomOpenBtn").addEventListener("click", () => {
+      if (!currentUser) return handleGoogleLogin();
+      document.getElementById("randomModalBackdrop").classList.add("open");
+    });
+    document.getElementById("closeRandomModalBtn").addEventListener("click", () => {
+      document.getElementById("randomModalBackdrop").classList.remove("open");
+    });
+    document.getElementById("spinRandomBtn").addEventListener("click", spinRandomPlace);
+
+    document.getElementById("closeConfirmBtn").addEventListener("click", closeConfirm);
+    document.getElementById("cancelConfirmBtn").addEventListener("click", closeConfirm);
+    document.getElementById("okConfirmBtn").addEventListener("click", async () => {
+      const fn = pendingConfirmAction;
+      closeConfirm();
+      if (fn) await fn();
+    });
+
+    document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+    document.getElementById("lightboxPrev").addEventListener("click", () => {
+      lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+      updateLightbox();
+    });
+    document.getElementById("lightboxNext").addEventListener("click", () => {
+      lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
+      updateLightbox();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closePlaceModal();
+        closeConfirm();
+        closeLightbox();
+        document.getElementById("randomModalBackdrop").classList.remove("open");
+      } else if (document.getElementById("lightbox").classList.contains("open")) {
+        if (e.key === "ArrowLeft") document.getElementById("lightboxPrev").click();
+        if (e.key === "ArrowRight") document.getElementById("lightboxNext").click();
+      }
+    });
+
+    // Initial boot
+    applyLanguage();
   </script>
 </body>
 </html>
