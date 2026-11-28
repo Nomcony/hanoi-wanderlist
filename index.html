@@ -866,7 +866,7 @@
         extractHintDefault: "Tự động tách tên quán, địa chỉ, quận/huyện & phân loại danh mục",
         extractSuccess: "Đã tách thông tin thành công! Kiểm tra lại trước khi lưu.",
         extractBotWall: "Link mạng xã hội chặn đọc tự động — đã lưu link gốc & gợi ý tên từ URL.",
-        extractFallback: "API trích xuất bận/hết lượt — đã bóc tách tên từ đường dẫn, bạn bổ sung thêm nhé.",
+        extractFallback: "API trích xuất bận/hết lượt — bạn bổ sung thêm thông tin quán nhé.",
         extractUntrustedDomain: "Tên miền lạ không nằm trong danh sách tự động cào nội dung — đã lưu link gốc, mời bạn tự nhập tên quán.",
         extractInvalidUrl: "Vui lòng dán đường link hợp lệ (http:// hoặc https://).",
         extractBlocked: "Liên kết vi phạm tiêu chuẩn nội dung (18+ / cá độ / bạo lực) nên đã bị chặn.",
@@ -994,7 +994,7 @@
         extractHintDefault: "Auto-detects name, address, district & category",
         extractSuccess: "Extracted info successfully! Please review before saving.",
         extractBotWall: "Social link blocked auto-read — saved original URL & parsed name from slug.",
-        extractFallback: "Extractor API busy/rate-limited — parsed name from URL slug.",
+        extractFallback: "Extractor API busy/rate-limited — please type the place details.",
         extractUntrustedDomain: "Unverified domain skipped for auto-scraping — saved original link, please type the place name.",
         extractInvalidUrl: "Please paste a valid URL (http:// or https://).",
         extractBlocked: "Blocked: Link violates content safety policy (adult / gambling / gore).",
@@ -1122,7 +1122,7 @@
         extractHintDefault: "自动识别店名、地址、所属郡区及分类",
         extractSuccess: "提取成功！保存前请核对信息。",
         extractBotWall: "社交平台限制自动抓取 — 已保存原链接并从网址提取名称。",
-        extractFallback: "提取接口繁忙/限流 — 已从网址提取名称，请补充详情。",
+        extractFallback: "提取接口繁忙/限流 — 请手动输入地点详情。",
         extractUntrustedDomain: "非白名单域名已跳过自动抓取 — 已保存原链接，请手动输入地点名称。",
         extractInvalidUrl: "请输入有效的网址（http:// 或 https://）。",
         extractBlocked: "该链接包含成人、赌博或血腥暴力违规内容，已被系统拦截。",
@@ -1888,6 +1888,12 @@
     function extractFallbackNameFromUrl(rawUrl) {
       try {
         const u = new URL(rawUrl);
+        const host = u.hostname.toLowerCase();
+        const shortenerDomains = ['goo.gl', 'maps.app.goo.gl', 'bit.ly', 'tinyurl.com', 't.co', 'vt.tiktok.com'];
+        if (shortenerDomains.some((d) => host === d || host.endsWith("." + d))) {
+          return "";
+        }
+
         const q = u.searchParams.get("q") || u.searchParams.get("query");
         if (q) return decodeURIComponent(q).replace(/\+/g, " ").trim();
         const segments = u.pathname.split("/").filter(Boolean);
@@ -1896,6 +1902,11 @@
           .replace(/[-_+]+/g, " ")
           .replace(/\.\w+$/, "")
           .trim();
+          
+        if (/^[a-zA-Z0-9]{6,}$/.test(cleaned)) {
+          return "";
+        }
+
         return cleaned.length >= 3 && !/^\d+$/.test(cleaned) ? cleaned : "";
       } catch {
         return "";
@@ -1919,7 +1930,7 @@
     }
 
     window.extractFromUrl = async function() {
-      const urlInput = document.getElementById("sourceUrlInput").value.trim();
+      let urlInput = document.getElementById("sourceUrlInput").value.trim();
       const btn = document.getElementById("extractBtn");
       if (!urlInput || !/^https?:\/\//i.test(urlInput)) {
         setExtractStatus(t("extractInvalidUrl"), "error");
@@ -1956,6 +1967,22 @@
       let hitBotWall = false;
       let apiFailed = false;
 
+      // 1. Thử giải mã link rút gọn Google Maps (maps.app.goo.gl)
+      if (urlInput.includes("maps.app.goo.gl") || urlInput.includes("goo.gl")) {
+        try {
+          const unshortRes = await fetch(`https://unshorten.me/json/${encodeURIComponent(urlInput)}`);
+          if (unshortRes.ok) {
+            const unshortData = await unshortRes.json();
+            if (unshortData.resolved_url && unshortData.resolved_url !== urlInput) {
+              urlInput = unshortData.resolved_url;
+            }
+          }
+        } catch (e) {
+          console.warn("Unshorten API warning:", e);
+        }
+      }
+
+      // 2. Trích xuất trực tiếp nếu URL đã bung là google.com/maps/place/
       if (urlInput.includes("google.com/maps/place/")) {
         const match = urlInput.match(/\/maps\/place\/([^\/\?]+)/);
         if (match && match[1]) {
@@ -1966,6 +1993,7 @@
         }
       }
 
+      // 3. Gọi Microlink API nếu chưa lấy được tiêu đề
       if (!extractedTitle) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8000);
@@ -2052,7 +2080,7 @@
 
       if (hitBotWall) {
         setExtractStatus(t("extractBotWall"), "info");
-      } else if (apiFailed) {
+      } else if (apiFailed || !extractedTitle) {
         setExtractStatus(t("extractFallback"), "error");
       } else {
         setExtractStatus(t("extractSuccess"), "success");
